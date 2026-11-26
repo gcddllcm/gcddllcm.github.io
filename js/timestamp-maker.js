@@ -8,7 +8,7 @@ import {older,summarizeBridges,staleDownload,freshUrl,FRESH} from './extcore.js?
 import {assetMatchesDateSelection,flattenTimestampAssets,groupTimestampUpdates,normalizeTimestampTree,parseTimestampPaste,selectedTimestampUpdates,summarizeRecordingDays,timestampGroupAssetIndices} from './timestampcore.js?v=3.7.2';
 import {extensionAssetUrl} from './assets.js?v=3.7.2';
 
-const EXT_MIN='1.3.0';
+const EXT_MIN='1.3.2';
 const FORCE_RESET_PARAM='__pl_tf_reset';
 if(new URL(location.href).searchParams.has(FORCE_RESET_PARAM)){
   const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete(FORCE_RESET_PARAM);

@@ -2,11 +2,16 @@ Penguin Logistics - LearnCraft bridge
 =====================================
 
 Deployment version note
-  The extension package in this repository is version 1.3.1, matching manifest.json.
-  The web tools require extension version 1.3.0 or later. The Version 1.3.1 entry describes
+  The extension package in this repository is version 1.3.2, matching manifest.json.
+  The web tools require extension version 1.3.2 or later. The Version 1.3.2 entry describes
   this package. Release-history sections below are clearly labeled as earlier
   changes included in this release or later archived releases. Chrome
   may not automatically update an existing installation whose version is higher.
+
+Version 1.3.2
+  Ultimate Go Live now clicks Submit in the Master's "Submit for Approval ?"
+  confirmation dialog and waits if LearnCraft has temporarily disabled it.
+  Update this extension to 1.3.2 and press reload on its card in chrome://extensions.
 
 Version 1.3.1
   Matched the popup background to the website with solid colors in dark and light
@@ -139,10 +144,10 @@ Version 1.2.0: LearnCraft : Ultimate Go Live
   "Ignore Asset without Timestamp", then confirms with Approve or Submit and continues.
   Update this extension to 1.2.0 or later before using the tool.
 
-Archived notes for later releases (not included in the v1.3.1 package)
+Archived notes for later releases (not included in the v1.3.2 package)
 ----------------------------------------------------------------------
 These entries document separate, later release lines. They are kept for reference
-only; the package described at the top of this README is v1.3.1.
+only; the package described at the top of this README is v1.3.2.
 
 Version 1.4.23
   Updated the extension icon and popup branding for Loy Krathong.

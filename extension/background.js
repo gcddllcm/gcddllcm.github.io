@@ -1334,6 +1334,15 @@ function lcGoLiveStep(opt) {
   if (dialog) {
     const title = clean((dialog.querySelector('h2') || {}).textContent);
     const inDialog = pred => [...dialog.querySelectorAll('button')].find(b => !b.disabled && pred(clean(b.textContent)));
+    if (kind === 'master' && title === 'Submit for Approval ?') {
+      const submit = inDialog(label => label === 'Submit');
+      if (submit) return act(submit, 'confirm-submit-for-approval', 'dialog');
+      const disabledSubmit = [...dialog.querySelectorAll('button')]
+        .find(button => clean(button.textContent) === 'Submit' && button.disabled);
+      return disabledSubmit
+        ? report('dialog-wait', {next: 'wait', message: 'The Submit for Approval confirmation is disabled. Waiting for LearnCraft to finish processing.'})
+        : stop('dialog', 'The Submit for Approval confirmation has no Submit button. Nothing was clicked.');
+    }
     if (kind === 'master' && title === 'Confirm Approval ?') {
       const approving = [...document.querySelectorAll('h6')]
         .some(h => shown(h) && clean(h.textContent) === 'approving');

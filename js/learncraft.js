@@ -12,7 +12,7 @@ import {countTree,checkTimes,findGaps,tableTsv,tableCsv,tableRows,summaryTsv,fmt
 import {fmtElapsed} from './glcore.js?v=3.7.2';
 import {ASSETS,extensionAssetUrl} from './assets.js?v=3.7.2';
 
-const EXT_MIN='1.3.0';
+const EXT_MIN='1.3.2';
 // Every file the extension needs, read from its own manifest, so adding a file to the extension never needs a change here.
 function extensionFiles(manifest){
   const files=new Set(['manifest.json','README.txt']);

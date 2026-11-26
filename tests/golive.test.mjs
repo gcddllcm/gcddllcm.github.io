@@ -135,6 +135,41 @@ check('the Master approval confirmation submits only for an approving Master', (
   assert.match(body, /approval confirmation dialog has no enabled Submit button/);
   assert.match(body, /report\('dialog-wait', \{next: 'wait'/);
 });
+check('the Master Submit for Approval confirmation clicks Submit and waits if disabled', () => {
+  const body = /function lcGoLiveStep\(opt\) \{([\s\S]*?)\n\}\n/.exec(background)[1];
+  assert.match(body, /kind === 'master' && title === 'Submit for Approval \?'/);
+  assert.match(body, /act\(submit, 'confirm-submit-for-approval', 'dialog'\)/);
+  assert.match(body, /The Submit for Approval confirmation is disabled/);
+  assert.match(body, /The Submit for Approval confirmation has no Submit button/);
+  const submit = el('Submit');
+  let submitClicks = 0, cancelClicks = 0;
+  submit.click = () => { submitClicks++; };
+  const cancel = el('Cancel', {click: () => { cancelClicks++; }});
+  const dialog = {
+    textContent: 'Submit for Approval ? “[8320-V03] Course” กำลังจะถูกส่ง',
+    getClientRects: () => [1],
+    querySelector: () => el('Submit for Approval ?'),
+    querySelectorAll: selector => selector === 'button' ? [cancel, submit] : [],
+  };
+  const doc = {
+    querySelectorAll: selector => selector === '[role="dialog"]' ? [dialog] : selector === 'h6' ? [el('draft')] : selector === 'button' ? [cancel, submit] : [],
+  };
+  const loc = {pathname: '/master-canvas/normal/8320-V03/overview', href: 'https://craft.learn.co.th/master-canvas/normal/8320-V03/overview'};
+  const step = stepFn(doc, loc);
+  const preview = step({dryRun: true, clicked: []});
+  assert.equal(preview.planned, 'confirm-submit-for-approval');
+  assert.equal(submitClicks, 0);
+  const real = step({dryRun: false, clicked: []});
+  assert.equal(real.did, 'confirm-submit-for-approval');
+  assert.equal(submitClicks, 1);
+  assert.equal(cancelClicks, 0);
+  submit.disabled = true;
+  const waiting = step({dryRun: false, clicked: []});
+  assert.equal(waiting.state, 'dialog-wait');
+  assert.equal(waiting.next, 'wait');
+  assert.equal(submitClicks, 1);
+  assert.ok('golive.did.confirm-submit-for-approval' in en);
+});
 check('an alert Master clicks its red Update button and confirms only its Master Update dialog', () => {
   const body = /function lcGoLiveStep\(opt\) \{([\s\S]*?)\n\}\n/.exec(background)[1];
   assert.match(body, /if \(kind === 'master'\) \{\s*if \(status === 'alert'\)/);

@@ -12,7 +12,7 @@ import {mountGuide} from './instruction-panel.js?v=3.7.2';
 import {fmtElapsed, newRun, applyProgress, logLine, summarize, tabProblem, masterIsReady, masterStage} from './glcore.js?v=3.7.2';
 import {ASSETS,extensionAssetUrl} from './assets.js?v=3.7.2';
 
-const EXT_MIN = '1.3.0';
+const EXT_MIN = '1.3.2';
 const FORCE_RESET_PARAM = '__pl_gl_reset';
 if (new URL(location.href).searchParams.has(FORCE_RESET_PARAM)) {
   const cleanUrl = new URL(location.href);

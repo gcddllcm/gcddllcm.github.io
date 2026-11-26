@@ -379,6 +379,7 @@ const en = {
   'golive.waitLoad':'Waiting for the page to load','golive.ready':'Ready','golive.noNeedGoLive':'No need to Go Live','golive.masterReady':'Master is ready',
   'golive.variantCount':n=>`${n} variant${n>1?'s':''}`,
   'golive.did.update-master-alert':'the red Master Update','golive.did.confirm-master-update':'Confirm the Master Update',
+  'golive.did.confirm-submit-for-approval':'Submit in “Submit for Approval ?”',
   'golive.did.submit-for-approval':'Submit for Approval','golive.did.approve':'Approve','golive.did.confirm-master-approval':'Submit in “Confirm Approval ?”',
   'golive.did.tick-ignore-timestamp':'“Ignore Asset without Timestamp”','golive.did.approve-master-after-ignore':'Approve (timestamps ignored)',
   'golive.did.approve-after-ignore':'Approve in the timestamp dialog','golive.did.submit-after-ignore':'Submit in the timestamp dialog',
