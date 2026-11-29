@@ -1,13 +1,14 @@
-import {msg,track} from './util.js?v=3.7.2';
-import {download} from './nbtool.js?v=3.7.2';
-import {extractNotebookPages} from './jpgcore.js?v=3.7.2';
+import {msg,track} from './util.js?v=3.8.0';
+import {download} from './nbtool.js?v=3.8.0';
+import {extractNotebookPages} from './jpgcore.js?v=3.8.0';
 import {zipSync} from './vendor/fflate.js';
-import {mountGuide} from './instruction-panel.js?v=3.7.2';
-import {t} from './i18n.js?v=3.7.2';
+import {mountGuide} from './instruction-panel.js?v=3.8.0';
+import {t} from './i18n.js?v=3.8.0';
 
 const MAX_CANVAS_PIXELS=16000000;
 const MAX_CANVAS_SIDE=8192;
 const BASE_EXPORT_SCALE=4.5;
+const DIRECT_DOWNLOAD_LIMIT=5;   // up to this many pages download as separate JPGs; more come as one zip
 let nextPageId=0;
 
 function svgUrl(svg){return URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}))}
@@ -355,12 +356,23 @@ export function mount(root){
       if(failures.length)await msg(t('jpg.exportErrorTitle'),failures.slice(0,10).join('\n')+(failures.length>10?'\n…':''),'error');
       return;
     }
-    const archive=zipSync(outputs,{level:0});
-    const archiveName=notebooks.length===1?`${safeStem(notebooks[0].file.name)}-jpg.zip`:'notebook-jpg.zip';
-    download(archiveName,archive);
+    const names=Object.keys(outputs);
+    let archiveName=null;
+    if(completed<=DIRECT_DOWNLOAD_LIMIT){
+      // Few pages: hand each JPG to the browser as its own file, spaced out so the browser keeps them all.
+      for(let i=0;i<names.length;i++){
+        const name=names[i].split('/').pop();
+        if(i)await new Promise(resolve=>setTimeout(resolve,400));
+        download(name,outputs[names[i]]);
+      }
+    }else{
+      const archive=zipSync(outputs,{level:0});
+      archiveName=notebooks.length===1?`${safeStem(notebooks[0].file.name)}-jpg.zip`:'notebook-jpg.zip';
+      download(archiveName,archive);
+    }
     status(failures.length?t('jpg.exportErrors',completed,targets.length):t('jpg.exported',completed));
     if(failures.length)await msg(t('jpg.exportErrorTitle'),failures.slice(0,10).join('\n')+(failures.length>10?'\n…':''),'warning');
-    else await msg(t('jpg.doneTitle'),t('jpg.doneMessage',completed,archiveName),'success');
+    else await msg(t('jpg.doneTitle'),archiveName?t('jpg.doneMessage',completed,archiveName):t('jpg.doneFiles',completed,names.map(name=>name.split('/').pop()).join('\n')),'success');
   }
 
   const drop=q('drop'),input=q('file');

@@ -1,16 +1,17 @@
 // LearnCraft : Master Canvas extractor.
 // A web page cannot read other browser tabs, so a small companion extension (extension/) does the reading and this
 // tool talks to it through window.postMessage (extension/bridge.js). Course data stays in this browser tab.
-import {msg,track} from './util.js?v=3.7.2';
-import {mountGuide} from './instruction-panel.js?v=3.7.2';
-import {download} from './nbtool.js?v=3.7.2';
-import {t} from './i18n.js?v=3.7.2';
-import {copyInternalPage,installStepsHtml} from './install-help.js?v=3.7.2';
-import {zipSync} from './vendor/fflate.js?v=3.7.2';
-import {older,summarizeBridges,staleDownload,freshUrl,FRESH} from './extcore.js?v=3.7.2';
-import {countTree,checkTimes,findGaps,tableTsv,tableCsv,tableRows,summaryTsv,fmtTime,normTime,toSeconds,sumAssetTimes} from './lccore.js?v=3.7.2';
-import {fmtElapsed} from './glcore.js?v=3.7.2';
-import {ASSETS,extensionAssetUrl} from './assets.js?v=3.7.2';
+import {msg,track} from './util.js?v=3.8.0';
+import {mountGuide} from './instruction-panel.js?v=3.8.0';
+import {download} from './nbtool.js?v=3.8.0';
+import {t} from './i18n.js?v=3.8.0';
+import {copyInternalPage,installStepsHtml} from './install-help.js?v=3.8.0';
+import {zipSync} from './vendor/fflate.js?v=3.8.0';
+import {older,summarizeBridges,staleDownload,freshUrl,FRESH} from './extcore.js?v=3.8.0';
+import {countTree,checkTimes,findGaps,tableTsv,tableCsv,tableRows,summaryTsv,fmtTime,normTime,toSeconds,sumAssetTimes} from './lccore.js?v=3.8.0';
+import {fmtElapsed} from './glcore.js?v=3.8.0';
+import {ASSETS,extensionAssetUrl} from './assets.js?v=3.8.0';
+import {openPngExport} from './png-export.js?v=3.8.0';
 
 const EXT_MIN='1.3.2';
 // Every file the extension needs, read from its own manifest, so adding a file to the extension never needs a change here.
@@ -86,7 +87,8 @@ export function mount(root){
     <h1 class="tool-title-sr">${t('tool.learncraft')}</h1>
     <div class="lc-card" id="lc-status"></div>
     <div class="lc-card" id="lc-tabs" hidden></div>
-    <div class="lc-card" id="lc-result" hidden></div>
+    <div class="lc-card lc-result" id="lc-result" hidden></div>
+    <div class="pe-panel" id="lc-png-panel" data-q="png-view" hidden></div>
   </div></div>`;
   const $s=root.querySelector('#lc-status'),$t=root.querySelector('#lc-tabs'),$r=root.querySelector('#lc-result');
   mountGuide(root.querySelector('.tool-layout'),'learncraft');
@@ -286,8 +288,8 @@ export function mount(root){
         const empty=!hasAssets(n);
         return`<details class="lc-node lc-level-${n.level}${empty?' lc-empty-node':''}"${sourceIndex} open><summary>${head(n,plural(n.children.length,cl),empty)}</summary><div class="lc-kids">${n.children.map(node).join('')}</div></details>`;
       }
-      if(n.level==='subsection')return`<details class="lc-node lc-level-${n.level}${n.assets.length?'':' lc-empty-node'}"${sourceIndex} open><summary>${head(n,n.assets.length?t('learncraft.assetCount',n.assets.length):'',!n.assets.length)}</summary>${n.assets.length?`<ul class="lc-assets lc-level-assets">${n.assets.map(assetLine).join('')}</ul>`:''}</details>`;
-      if(n.level===leaf)return`<div class="lc-leaf lc-level-${n.level}"${sourceIndex}><div class="lc-leafhead">${head(n,t('learncraft.assetCount',n.assets.length))}</div>${n.assets.length?`<ul class="lc-assets lc-level-assets">${n.assets.map(assetLine).join('')}</ul>`:''}</div>`;
+      if(n.level==='subsection')return`<details class="lc-node lc-level-${n.level}${n.assets.length?'':' lc-empty-node'}"${sourceIndex} open><summary>${head(n,n.assets.length?t('learncraft.assetCount',n.assets.length):'',!n.assets.length)}</summary>${n.assets.length?`<ul class="lc-assets lc-level-assets" style="--n:${n.assets.length}">${n.assets.map(assetLine).join('')}</ul>`:''}</details>`;
+      if(n.level===leaf)return`<div class="lc-leaf lc-level-${n.level}"${sourceIndex}><div class="lc-leafhead">${head(n,t('learncraft.assetCount',n.assets.length))}</div>${n.assets.length?`<ul class="lc-assets lc-level-assets" style="--n:${n.assets.length}">${n.assets.map(assetLine).join('')}</ul>`:''}</div>`;
       return`<div class="lc-leaf lc-level-${n.level}"${sourceIndex}><div class="lc-leafhead">${head(n,t('learncraft.empty'))}</div></div>`;
     };
     const issues=[...bad.values()];
@@ -325,9 +327,10 @@ export function mount(root){
     const noticeText=notices.map(notice=>notice.text).join(' · ');
     const noticeHtml=notices.map(notice=>notice.html).join(' · ');
     const hasNoticeWarning=!r.completeness?.complete||(r.warnings||[]).length>0||gaps.length>0||issues.length>0;
+    const pOld=root.querySelector('#lc-png-panel');if(pOld){pOld.hidden=true;pOld.replaceChildren();}
     $r.hidden=false;$r.className='lc-card lc-result';
     $r.innerHTML=`<div class="lc-rhead"><div class="lc-code big">${esc(m.code)}</div><div class="lc-rinfo"><div class="lc-rtitle">${esc(m.name)}</div>
-        <div class="lc-tab-meta"><span class="lc-chip">${esc(m.kindLabel||kindName(m.kind))}</span>${m.status?`<span class="lc-chip dim${m.status.toLowerCase()==='ready'?' lc-status-ready-green':''}">${esc(m.status.toLowerCase()==='ready'?'Ready':m.status)}</span>`:''}${m.lastUpdate?`<span class="lc-who">${t('learncraft.lastUpdate')}: ${esc(m.lastUpdate)}</span>`:''}</div></div><button type="button" class="btn lc-download-csv" data-q="download-csv">${t('learncraft.downloadCsv')}</button></div>
+        <div class="lc-tab-meta"><span class="lc-chip">${esc(m.kindLabel||kindName(m.kind))}</span>${m.status?`<span class="lc-chip dim${m.status.toLowerCase()==='ready'?' lc-status-ready-green':''}">${esc(m.status.toLowerCase()==='ready'?'Ready':m.status)}</span>`:''}${m.lastUpdate?`<span class="lc-who">${t('learncraft.lastUpdate')}: ${esc(m.lastUpdate)}</span>`:''}</div></div><button type="button" class="btn lc-download-csv" data-q="download-csv">${t('learncraft.downloadCsv')}</button><button type="button" class="btn flow-button lc-export-png" data-q="export-png" aria-pressed="false" aria-controls="lc-png-panel"><span class="flow-arrow flow-arrow-left" aria-hidden="true">&#8594;</span><span class="flow-label">${t('learncraft.exportPng')}</span><span class="flow-circle" aria-hidden="true"></span><span class="flow-arrow flow-arrow-right" aria-hidden="true">&#8594;</span></button></div>
       <div class="lc-stats">${stat('part',c.part)}${stat('section',c.section)}${egg?stat('mission',c.mission):''}${stat('subsection',c.subsection)}${stat('asset',c.assets)}${stat('time',fmtTime(c.seconds))}</div>
       ${noticeText?`<div class="lc-notices ${hasNoticeWarning?'warn':'lc-complete'}" role="status" title="${esc(noticeText)}">${noticeHtml}</div>`:''}
       <div class="btnrow lc-actions"><button class="btn lc-copy-table" data-q="copy"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><rect x="4" y="3" width="12" height="14" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M7 7h6M7 10h6M7 13h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>${t('learncraft.copyTable')}</button><button type="button" class="btn" data-q="copy-current-view">${t('learncraft.copyCurrentView')}</button><button class="btn" data-q="copysum">${t('learncraft.copySummary')}</button><button type="button" class="btn lc-toggle" data-q="repeat" aria-label="${t('learncraft.repeatNames')}" aria-pressed="${repeat}"><span class="lc-toggle-label">${t('learncraft.repeatNames')}</span><span class="lc-toggle-track" aria-hidden="true"></span></button><span class="sub" data-q="copied" role="status">${t(repeat?'learncraft.repeatNamesOnHelp':'learncraft.repeatNamesOffHelp')}</span></div>
@@ -382,6 +385,7 @@ export function mount(root){
       const bytes=new TextEncoder().encode('\uFEFF'+tableCsv(r,{repeat}));
       download(`mastercanvas-${course}.csv`,bytes);
     };
+    $r.querySelector('[data-q=export-png]').onclick=e=>openPngExport(r,e.currentTarget);
     $r.querySelector('[data-q=copysum]').onclick=async e=>{
       const button=e.currentTarget,ok=await copy(summaryTsv(r));
       say(ok?t('learncraft.copiedSummary'):t('learncraft.copyFail'));showCopyActionFeedback(button,ok);
@@ -391,7 +395,7 @@ export function mount(root){
       const description=t(repeat?'learncraft.repeatNamesOnHelp':'learncraft.repeatNamesOffHelp');
       say(description);
     };
-    $r.querySelector('[data-q=clear]').onclick=()=>{current=null;stopGhostTracking();$r.replaceChildren();$r.hidden=true};
+    $r.querySelector('[data-q=clear]').onclick=()=>{current=null;stopGhostTracking();$r.replaceChildren();$r.hidden=true;const p=root.querySelector('#lc-png-panel');if(p){p.hidden=true;p.replaceChildren();}};
     const tree=$r.querySelector('.lc-tree');
     const selectionSummary=$r.querySelector('[data-q=selection-summary]');
     const updateSelectionControls=()=>{
@@ -446,39 +450,45 @@ export function mount(root){
     });
     const levels=egg?['part','section','mission','subsection']:['part','section','subsection'];
     const headingSelector=levels.map(level=>`details.lc-level-${level}>summary,.lc-level-${level}>.lc-leafhead`).join(',');
-    let ghostHeadings=[],ghostScrollRoot=root;
+    let ghostHeadings=[],ghostPaths=new Int32Array(0),firstPartHeading=null,lastGhost=null,ghostRefreshFrame=0;
+    const ghostBar=$r.querySelector('.lc-scroll-ghost');
     const refreshGhostHeadings=()=>{
-      ghostScrollRoot=[root,$r.closest('.tool')].find(element=>{
-        if(!element)return false;
-        const overflow=getComputedStyle(element).overflowY;
-        return (overflow==='auto'||overflow==='scroll')&&element.scrollHeight>element.clientHeight+1;
-      })||root;
-      const bounds=ghostScrollRoot.getBoundingClientRect(),scrollTop=ghostScrollRoot.scrollTop;
-      ghostHeadings=[];
+      ghostHeadings=[];firstPartHeading=null;
       for(const heading of tree.querySelectorAll(headingSelector)){
         if(!heading.getClientRects().length)continue;
         const level=levels.find(name=>heading.parentElement.classList.contains(`lc-level-${name}`));
-        if(level)ghostHeadings.push({heading,level,top:heading.getBoundingClientRect().top-bounds.top+scrollTop});
+        if(level){
+          ghostHeadings.push({heading,level});
+          if(level==='part'&&!firstPartHeading)firstPartHeading=heading;
+        }
+      }
+      ghostPaths=new Int32Array(ghostHeadings.length*levels.length);
+      let activePath=levels.map(()=>-1);
+      for(let i=0;i<ghostHeadings.length;i++){
+        const item=ghostHeadings[i];
+        const index=levels.indexOf(item.level);
+        activePath[index]=i;
+        for(let deeper=index+1;deeper<levels.length;deeper++)activePath[deeper]=-1;
+        for(let level=0;level<levels.length;level++)ghostPaths[i*levels.length+level]=activePath[level];
       }
     };
     const renderGhost=()=>{
       ghostFrame=0;
       if($r.hidden)return;
-      const rootBounds=ghostScrollRoot.getBoundingClientRect();
-      const marker=$r.querySelector('.lc-scroll-ghost').getBoundingClientRect().bottom-rootBounds.top+12;
-      const threshold=ghostScrollRoot.scrollTop+marker;
+      // Positions are read live (about ten reads per frame) instead of cached: lists the browser skips drawing change height when they come on screen, which made cached positions drift.
+      const markerY=ghostBar.getBoundingClientRect().bottom+12;
       let low=0,high=ghostHeadings.length;
-      while(low<high){const mid=(low+high)>>1;if(ghostHeadings[mid].top<=threshold)low=mid+1;else high=mid}
-      const active={};
-      for(let i=0;i<low;i++){
-        const {heading,level}=ghostHeadings[i];
-        active[level]=heading;
-        const index=levels.indexOf(level);
-        for(const deeper of levels.slice(index+1))delete active[deeper];
-      }
-      if(!active.part){
-        active.part=ghostHeadings.find(item=>item.level==='part')?.heading;
-      }
+      while(low<high){const mid=(low+high)>>1;if(ghostHeadings[mid].heading.getBoundingClientRect().top<=markerY)low=mid+1;else high=mid}
+      const pathStart=(low-1)*levels.length;
+      const active=Object.fromEntries(levels.map((level,index)=>{
+        const headingIndex=low?ghostPaths[pathStart+index]:-1;
+        return[level,headingIndex>=0?ghostHeadings[headingIndex].heading:null];
+      }));
+      if(!active.part)active.part=firstPartHeading;
+      // Same position as the last frame: leave the bar alone. Rebuilding it on every scroll frame is what made big courses stutter.
+      const shown=levels.map(level=>active[level]);
+      if(lastGhost&&shown.every((heading,index)=>heading===lastGhost[index]))return;
+      lastGhost=shown;
       ghostPath.replaceChildren();
       levels.forEach(level=>{
         const heading=active[level];
@@ -494,7 +504,12 @@ export function mount(root){
     ghostTargets=[...new Set([root,$r.closest('.tool')].filter(Boolean))];
     ghostTargets.forEach(target=>target.addEventListener('scroll',ghostUpdate,{passive:true}));
     window.addEventListener('resize',ghostResize,{passive:true});
-    tree.addEventListener('toggle',()=>{refreshGhostHeadings();ghostUpdate()},true);
+    // Every <details> fires 'toggle' when the result is drawn or a depth button is pressed (hundreds at once on a big course); measure once per frame, not once per event.
+    const scheduleGhostRefresh=()=>{
+      if(ghostRefreshFrame)return;
+      ghostRefreshFrame=requestAnimationFrame(()=>{ghostRefreshFrame=0;if($r.hidden||!tree.isConnected)return;refreshGhostHeadings();ghostUpdate()});
+    };
+    tree.addEventListener('toggle',scheduleGhostRefresh,true);
     refreshGhostHeadings();
     ghostUpdate();
     $r.querySelectorAll('.lc-depth-btn').forEach(b=>b.onclick=()=>{

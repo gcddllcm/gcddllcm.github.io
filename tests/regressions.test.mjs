@@ -32,14 +32,19 @@ await check('device support: phones and tablets are blocked while computers and 
   assert.equal(en['device.desktopOnlyBack'], 'Back to all tools');
 });
 
-await check('landing: category order, concise titles, new badges and card arrows stay consistent', () => {
+await check('landing: category order, concise titles and card arrows stay consistent', () => {
   const css = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   const index = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(css, /\.landing-tool-new-card\{animation:landing-card-in \.38s cubic-bezier\(\.2,\.75,\.25,1\) var\(--landing-delay,40ms\) both\}/);
   assert.match(css, /animation:landing-intro-in \.6s cubic-bezier\(\.2,\.75,\.25,1\) both/);
   assert.match(app, /card\.style\.setProperty\('--landing-delay',`\$\{40\+cardIndex\*40\}ms`\)/);
-  assert.match(app, /const NEW_TOOL_KEYS=new Set\(\['pdf-qr-detector'\]\)/);
+  assert.doesNotMatch(app, /NEW_TOOL_KEYS|landing-tool-new-card|new-edge-light-stopped/);
+  assert.doesNotMatch(css, /landing-tool-new-card|new-tool-edge-sweep|new-edge-light-stopped|@property --new-edge-angle/);
+  assert.doesNotMatch(app, /nav-search-open/);
+  assert.doesNotMatch(css, /nav-search-open/);
+  assert.doesNotMatch(index, /nav-search-open/);
+  assert.equal(en['toolPicker.searchShort'], undefined);
+  assert.equal(en['toolPicker.emptyHint'], undefined);
   assert.doesNotMatch(app, /landingPhiloLinks|landing-philo-links|landing-pdf-brand-trigger/);
   assert.doesNotMatch(css, /landing-philo-links|landing-pdf-brand-trigger/);
   assert.match(css, /\.landing-tool-copy \.landing-tool-category \.release-brand-gradient\{font-size:inherit;letter-spacing:inherit;line-height:inherit\}/);
@@ -50,9 +55,11 @@ await check('landing: category order, concise titles, new badges and card arrows
   assert.match(app, /\{label:t\('library\.categoryArchive'\),tools:TOOLS\.filter\(item=>item\[3\]===t\('library\.categoryArchive'\)\),collapsed:true\}/);
   assert.match(app, /card\.onclick=\(\)=>\{hasChosenTool=true;selectTool\(key\);showPage\('tools'\)\}/);
   assert.match(css, /\.landing-tool-action\{[^}]*width:20px;height:20px;display:grid;place-items:center/);
-  assert.match(css, /\.landing-tool-new\{position:absolute;top:7px;right:6px/);
+  assert.doesNotMatch(css, /\.landing-tool-new\{|\.tool-nav-new\{/);
+  assert.doesNotMatch(app, /class="landing-tool-new"|tool-nav-new|landing\.new/);
+  assert.equal(en['landing.new'], undefined);
+  assert.equal(en['landing.newAccessible'], undefined);
   assert.match(css, /\.landing-tool-shortcut\{position:absolute;top:7px;right:6px/);
-  assert.match(app, /isNewTool\?`<span class=\"landing-tool-new\"/);
   assert.match(css, /grid-template-columns:44px minmax\(0,1fr\) 20px/);
   assert.match(index, /style\.css\?v=\d+\.\d+\.\d+/);
   assert.match(index, /app\.js\?v=\d+\.\d+\.\d+/);
@@ -60,7 +67,6 @@ await check('landing: category order, concise titles, new badges and card arrows
   const i18n = fs.readFileSync(new URL('../js/i18n.js', import.meta.url), 'utf8');
   assert.match(i18n, /locales\/en\.js\?v=\d+\.\d+\.\d+/);
   assert.match(app, /if\(key==='learncraft'&&!isMobileOrTablet\)learncraft\.activate\(\)[\s\S]*if\(key==='golive'&&!isMobileOrTablet\)golive\.activate\(\)[\s\S]*if\(key==='timestamp-maker'&&!isMobileOrTablet\)timestampMaker\.activate\(\)/);
-  assert.match(app, /\$\{isNewTool\?\`<span class="landing-tool-new" aria-hidden="true">\$\{t\('landing\.new'\)\}<\/span>\`:''\}/);
 });
 await check('PDF to JPG mode tabs and workspaces transition accessibly', () => {
   const source = fs.readFileSync(new URL('../js/pdf-to-jpg.js', import.meta.url), 'utf8');
@@ -89,7 +95,7 @@ await check('PDF QR detection reports successful results with positive feedback'
   assert.match(source, /<div class="pdf-qr-meta"><span class="pdf-qr-timing" data-q="timing" hidden><\/span><span data-q="detail"><\/span><\/div>/);
   assert.match(source, /const QR_PAGE_RENDER_MAX_SIDE=1800/);
   assert.match(source, /const QR_WORKER_LIMIT=4/);
-  assert.match(source, /new Worker\(new URL\('\.\/pdf-qr-worker\.js\?v=3\.7\.0',import\.meta\.url\),\{type:'module'\}\)/);
+  assert.match(source, /new Worker\(new URL\('\.\/pdf-qr-worker\.js\?v=3\.8\.0',import\.meta\.url\),\{type:'module'\}\)/);
   assert.match(source, /Promise\.all\(pageNumbers\.map/);
   assert.match(worker, /inversionAttempts:'attemptBoth'/);
   assert.match(source, /const scale=QR_PAGE_RENDER_MAX_SIDE\/maxDimension/);
@@ -364,20 +370,16 @@ await check('LearnCraft extension version: the page asks for the version that is
   const manifest = JSON.parse(fs.readFileSync(new URL('../extension/manifest.json', import.meta.url), 'utf8'));
   const src = fs.readFileSync(new URL('../js/learncraft.js', import.meta.url), 'utf8');
   assert.deepEqual(manifest.icons, {
-    '16': 'assets/images/loy-krathong-2026.png',
-    '48': 'assets/images/loy-krathong-2026.png',
-    '128': 'assets/images/loy-krathong-2026.png'
+    '16': 'assets/images/penguin-general.png',
+    '48': 'assets/images/penguin-general.png',
+    '128': 'assets/images/penguin-general.png'
   });
-  assert.equal(extensionAssetUrl(manifest.icons['16']),ASSETS.brandLogo);
+  assert.equal(extensionAssetUrl(manifest.icons['16']),ASSETS.popupLogo);
+  assert.ok(fs.existsSync(new URL(ASSETS.popupLogo)));
   assert.ok(fs.existsSync(new URL(ASSETS.brandLogo)));
   assert.ok(fs.existsSync(new URL(ASSETS.learncraftMascot)));
   assert.deepEqual(Object.keys(ASSETS.goLiveStatus),['running','complete','attention']);
   for(const imageUrl of Object.values(ASSETS.goLiveStatus))assert.ok(fs.existsSync(new URL(imageUrl)));
-  for (const archivedLogo of [
-    '../assets/archive/branding/legacy-web-favicon.png',
-    '../assets/archive/branding/legacy-extension-favicon.png',
-    '../assets/archive/branding/legacy-extension-popup-logo.png'
-  ]) assert.ok(fs.existsSync(new URL(archivedLogo, import.meta.url)), `${archivedLogo} must remain available`);
   const min = /const EXT_MIN='([\d.]+)'/.exec(src);
   assert.ok(min, 'EXT_MIN must exist');
   assert.equal(manifest.version, min[1], 'manifest.json and EXT_MIN must name the same version');
@@ -606,7 +608,7 @@ await check('LearnCraft result: CSV download uses the same repeat setting as Cop
   const controls = /class="btnrow lc-depth-controls"[\s\S]*?<\/div>/.exec(src)?.[0] || '';
   assert.ok(controls.indexOf('data-q="quick-math"') < controls.indexOf('data-q="clear"'), 'Quick Math must replace CSV in the level-control row');
   assert.doesNotMatch(/class="btnrow lc-actions"[\s\S]*?<\/div>/.exec(src)?.[0] || '', /data-q="clear"/);
-  assert.match(src, /\$r\.querySelector\('\[data-q=clear\]'\)\.onclick=\(\)=>\{current=null;stopGhostTracking\(\);\$r\.replaceChildren\(\);\$r\.hidden=true\}/);
+  assert.match(src, /\$r\.querySelector\('\[data-q=clear\]'\)\.onclick=\(\)=>\{current=null;stopGhostTracking\(\);\$r\.replaceChildren\(\);\$r\.hidden=true[;}]/);
   assert.match(src, /download\(`mastercanvas-\$\{course\}\.csv`,bytes\)/);
   assert.match(src, /new TextEncoder\(\)\.encode\('\\uFEFF'\+tableCsv\(r,\{repeat\}\)\)/);
   const depths = /class="btnrow lc-depth-controls"[\s\S]*?<\/div>/.exec(src)?.[0] || '';
@@ -796,12 +798,9 @@ await check('LearnCraft extension security: only the Penguin Logistics site may 
   assert.match(background, /sender\.tab\.id === job\.tabId/);
 });
 
-await check('About Us: the line/file constants keep the shape the build script edits', () => {
-  assert.equal(typeof en['about.linesNote'], 'string');
+await check('About Us: the redesigned page replaced the line/file counters (stats section removed)', () => {
   const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  // tools/update_project_line_count.py rewrites exactly this pair; if it is reformatted the Pages build stops
-  assert.equal(app.match(/const PROJECT_LINE_COUNT=\d+,PROJECT_FILE_COUNT=\d+;/g)?.length, 1);
-  assert.ok(app.includes('PROJECT_FILE_COUNT.toLocaleString()'), 'app.js must show the file count');
+  assert.ok(!app.includes('PROJECT_LINE_COUNT'), 'the old line-count constant stays removed with the redesigned About page');
 });
 
 await check('creator: pasting only adds images while the Tools page is the one on screen', () => {
@@ -833,6 +832,34 @@ await check('Timestamp Maker: Quick Guide is mounted and covers the workflow', (
 
 await check('analytics: file counts are grouped into buckets', () => {
   assert.deepEqual([1, 2, 5, 6, 10, 11, 20, 21, 50, 51, 300].map(countBucket), ['1', '2-5', '2-5', '6-10', '6-10', '11-20', '11-20', '21-50', '21-50', '51+', '51+']);
+});
+
+await check('Canvas Extractor performance: a big result scrolls smoothly (no page-wide :has(), a calm sticky bar, off-screen lists skipped)', () => {
+  const css = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const src = fs.readFileSync(new URL('../js/learncraft.js', import.meta.url), 'utf8');
+  // :has() on <body> or #main is re-checked against the whole page on every hover or DOM change: it froze scrolling on big results.
+  assert.doesNotMatch(css, /(?:^|[\s,{}>~+])(?:body|#main|html):has\(/m, 'never put :has() on body, #main or html');
+  assert.doesNotMatch(css, /:has\(#(?:about|updates)-page/, 'About/Updates state comes from body.pl-floating / body.pl-about instead');
+  assert.match(html, /<body id="pl-body">/);
+  assert.match(app, /document\.body\.classList\.toggle\('pl-floating',aboutOn\|\|updatesOn\)/);
+  assert.match(app, /document\.body\.classList\.toggle\('pl-about',aboutOn\)/);
+  assert.match(app, /pageHookObserver\.observe\(page,\{attributes:true,attributeFilter:\['class'\]\}\)/);
+  // the sticky "Current position" bar: no blur or extra opacity layer over thousands of rows, and it is only rebuilt when the position changes
+  const ghost = /\.lc-scroll-ghost\{[^}]*\}/.exec(css)?.[0] || '';
+  assert.ok(ghost, 'ghost rule exists');
+  assert.doesNotMatch(ghost, /backdrop-filter|opacity:/);
+  assert.match(src, /if\(lastGhost&&shown\.every\(\(heading,index\)=>heading===lastGhost\[index\]\)\)return;/);
+  assert.match(src, /const markerY=ghostBar\.getBoundingClientRect\(\)\.bottom\+12/);
+  assert.match(src, /ghostHeadings\[mid\]\.heading\.getBoundingClientRect\(\)\.top<=markerY/);   // live positions, never cached: skipped lists change height
+  assert.doesNotMatch(src, /ghostScrollRoot|top:heading\.getBoundingClientRect/);
+  // hundreds of <details> toggle at once when a result is drawn: measure once per frame
+  assert.match(src, /tree\.addEventListener\('toggle',scheduleGhostRefresh,true\)/);
+  assert.doesNotMatch(src, /tree\.addEventListener\('toggle',\(\)=>\{refreshGhostHeadings/);
+  // lists of assets off-screen are skipped by the browser; the list says roughly how tall it is
+  assert.equal((src.match(/<ul class="lc-assets lc-level-assets" style="--n:\$\{n\.assets\.length\}">/g) || []).length, 2);
+  assert.match(css, /\.lc-result \.lc-assets\{content-visibility:auto;contain-intrinsic-block-size:auto calc\(var\(--n,1\)\*35px - 3px\)\}/);
 });
 
 console.log(failed ? `\n${failed} FAILED` : '\nALL PASSED');

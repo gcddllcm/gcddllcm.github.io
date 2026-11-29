@@ -237,7 +237,7 @@ await check('integration: the LearnCraft directory includes the guarded extensio
   assert.match(background, /querySelectorAll\('nav'\)\]\.filter\(nav =>\s*nav\.classList\.contains\('MuiBreadcrumbs-root'\) && nav\.querySelectorAll\('li'\)\.length === 1/);
   assert.match(background, /if \(m\.action === 'fill-timestamps'\) return fillTimestamps\(m, sender\)/);
   assert.match(background, /run\(tabId, lcFillTimestamps, \[groups, subsectionAssetIndices, courseCode, reqId\]\)/);
-  assert.match(background, /const groups = m\.groups\.map\(group =>/);
+  assert.match(background, /const groups = m\.groups\.map\(\(group, groupIndex\) =>/);
   assert.match(background, /group\.every\(entry =>/);
   assert.match(background, /all subsection assets to show their filled timestamps/);
   assert.match(module, /groups:groups\.map\(group=>group\.map\(entry=>entry\.assetIndex\)\)/);

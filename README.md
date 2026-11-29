@@ -21,7 +21,7 @@ Set the repository's Pages source to **GitHub Actions** for the workflow to publ
 
     sh tests/run-all.sh
 
-Checks the syntax of every script, the image helpers (`js/imgcore.js`) and the Notebook to PDF worker (`js/pdfworker.js`).
+Checks the syntax of every script, the image helpers (`js/imgcore.js`), the Notebook to PDF worker (`js/pdfworker.js`) and the Export PNG logic (`js/pngcore.js`).
 Everything runs on Node only; no extra packages are needed.
 
 ## Tool taglines
@@ -52,6 +52,23 @@ Code: `js/golive.js` (page), `js/glcore.js` (progress helpers, tested in Node), 
 - A failed look at a page is retried with `observe: true`, which looks but never clicks.
 - Changing the extension's behaviour or assets? Bump `extension/manifest.json`, `EXT_MIN` in `js/golive.js`, `js/learncraft.js`, and `js/timestamp-maker.js` together (tests check they agree).
 
+## Floating page header
+
+`js/navshrink.js`: while Release Notes or About Us is scrolled (`#main` is its scroller) the header gets `nav-compact` (smaller logo, tabs and padding; it keeps the same hairline and background, so it blends in rather than turning into a box); at the top it grows back. It shrinks after 40 px of scroll and grows back below 8 px, so it never flickers at the edge, and a page that scrolls less than 160 px is left alone. Other pages never get it. The tab indicator follows the tabs while they change size (`ResizeObserver` plus `nav-resizing`). Reduced motion turns the animation off. `#pl-body.pl-about #main` is `overflow-x:clip`, so the About page can never scroll sideways. The page content simply gets the extra height, and the Convert quality showcase re-measures itself through its own `ResizeObserver` on `#main`. Tests: `tests/navshrink.test.mjs`.
+
+## Export as PNG (Canvas Extractor)
+
+Code: `js/png-export.js` (dialog and drawing), `js/pngcore.js` (rows, totals, pages, layout and colors; tested in Node by `tests/pngcore.test.mjs`).
+
+- **Export as PNG** in the result card opens the export panel: tick the rows to show, drag the dots (or use the Up and Down arrow keys on a focused grip) to reorder rows and groups, click a name to rename it, and watch the picture update on the right. Rows can be Section, Mission (Eggspace only) or Subsection, grouped under a higher level or not at all.
+- The header total, the group totals and the row numbers are recalculated from the ticked rows. Switches hide the header, course code, total, group totals and numbers. All labels (title, column heads, "total") can be edited.
+- Colors: seven presets (Ocean Blue is the default, then Cherry Red, Sunshine Yellow, Forest Green, Burgundy, Rose Pink, Royal Purple; the header bars are very deep, solid versions of each color) plus a header color and an accent color picker. Text colors are derived from those two colors and always checked for contrast (a light header such as yellow gets dark text).
+- Preview (the same feel as File Creator): **Fit** shows the whole image. The mouse wheel and the +/− buttons zoom (a wheel notch is 0.2, a button 0.25, up to 4x Fit, more for a very tall image so its text can be read at full size), the label shows Fit or the zoom as a percent of Fit (the −, label, + and Fit buttons float over the bottom of the preview), drag moves the image while it is zoomed, and double-click goes back to Fit. While the pointer is over the preview column the page never scrolls; move the pointer off it to scroll the page. The preview keeps its zoom while you edit. The maths is in `js/pngcore.js` (`viewScale`, `clampPanRel`, `viewOrigin`).
+- Dragging rows and groups: the item follows the pointer, the others slide aside and it settles into its slot on release (`dragPlan` in `js/pngcore.js`). Esc cancels a drag.
+- Output: one image, or several images of at most N rows (a group moves whole to the next image when it fits; a longer group is cut and the next piece is marked "(ต่อ)"). Several images download as one ZIP. A page is always 1080 px wide drawn at 2x (2160 px) or 3x (3240 px, Extra sharp, the default). A page too tall for the browser's canvas limit is split automatically. **Copy image** puts the image shown in the preview on the clipboard.
+- The Thai font (Noto Sans Thai, SIL Open Font License, `assets/fonts/`) is bundled so the picture looks the same on every computer and nothing is loaded from the internet. Colors, switches and labels are remembered in this browser (`localStorage`, key `pl.pngExport.v2`; the key changes whenever the defaults change so old choices do not hide the new defaults); course data and row edits never are.
+- The extension is not involved, so its version and `EXT_MIN` do not change.
+
 ## Images
 
 - Active site and extension images live in `assets/images/`.
@@ -71,3 +88,9 @@ The SMART Notebook tool lists pages on the left and previews the active page on 
 ## I Philo PDF
 
 The **Convert to JPG** tool has two modes: preview and export selected PDF pages (or all pages) as JPG in a ZIP, or extract embedded images from one PDF as PNG files in a ZIP. Page export defaults to 300 DPI in the JPEG metadata with quality fixed at 100%. The **QR Detector** scans embedded images and rendered page graphics in one PDF, can show unique QR codes with their pages or group codes by page, and lets users open HTTP(S) links by clicking the QR image. It shows elapsed processing time and a page-based ETA. Scanning renders each page at up to 1,800 pixels per side, downsizes image objects to 1,600 pixels maximum per side, and parallelizes rendered-page scans using up to four Web Workers for QR decoding without reducing render resolution. It tries normal and inverted QR decoding, uses the browser's built-in `BarcodeDetector` when available, and retries with the locally vendored jsQR decoder when native detection finds no code. PDF.js 5.4.394 and its worker, CMaps, and standard fonts are vendored locally under `js/vendor/pdfjs/`; jsQR and its Apache 2.0 license are in `js/vendor/`. Files stay in the browser and are not uploaded.
+
+## Performance rules (Canvas Extractor on big courses)
+
+- Never put `:has()` on `body`, `#main` or `html`. It is re-checked against the whole page on every hover or DOM change. About/Release Notes state comes from `body.pl-floating` and `body.pl-about` (set in `js/app.js`).
+- The sticky "Current position" bar is only rebuilt when the position changes, has no blur, and reads heading positions live (asset lists off-screen use `content-visibility:auto`, so cached positions drift).
+- Do not run `querySelectorAll` over the whole document in scroll or mutation handlers. Tests: `tests/regressions.test.mjs`.

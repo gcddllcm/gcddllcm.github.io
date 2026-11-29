@@ -9,9 +9,9 @@
     "default_popup": "popup.html"
   },
   "icons": {
-    "16": "assets/images/loy-krathong-2026.png",
-    "48": "assets/images/loy-krathong-2026.png",
-    "128": "assets/images/loy-krathong-2026.png"
+    "16": "assets/images/penguin-general.png",
+    "48": "assets/images/penguin-general.png",
+    "128": "assets/images/penguin-general.png"
   },
   "permissions": ["scripting", "clipboardWrite", "storage"],
   "host_permissions": ["https://craft.learn.co.th/*"],

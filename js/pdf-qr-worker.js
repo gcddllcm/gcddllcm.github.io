@@ -1,4 +1,4 @@
-import './vendor/jsqr.js?v=3.7.2';
+import './vendor/jsqr.js?v=3.8.0';
 
 self.onmessage=event=>{
   const {id,width,height,data}=event.data;

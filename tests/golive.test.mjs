@@ -287,7 +287,7 @@ check('extension downloads include the packaged manifest version in their filena
 });
 check('extension popup is trusted, can list/run Go Live, and does not steal focus', () => {
   const popup = read('extension/popup.js');
-  assert.equal(manifest.version, '1.3.0');
+  assert.equal(manifest.version, '1.3.2');
   assert.deepEqual(manifest.action, {default_title: 'Ultimate Go Live', default_popup: 'popup.html'});
   assert.ok(manifest.permissions.includes('storage'));
   assert.match(background, /m\.ns === 'pl-lc-popup' && fromPopup\(sender\)/);
@@ -396,19 +396,20 @@ check('popup remembers the close-ready checkbox across reopening and Refresh', (
   assert.match(popup, /\$closeReady\.addEventListener\('change'/);
   assert.match(popup, /if \(clearRun\) \{\s*try \{ await request\(\{ns: 'pl-lc-popup', action: 'clear-run'\}\);/);
 });
-check('web app and extension popup share the Penguin Logistics logo', () => {
+check('web app uses the Christmas logo and the extension popup uses the general logo', () => {
   const index = read('index.html'), popupHtml = read('extension/popup.html'), app = read('js/app.js'), assets = read('js/assets.js');
-  assert.match(index, /src="assets\/images\/loy-krathong-2026\.png"/);
-  assert.match(index, /href="assets\/images\/loy-krathong-2026\.png"/);
-  assert.match(popupHtml, /src="assets\/images\/loy-krathong-2026\.png"/);
+  assert.match(index, /src="assets\/images\/penguin-christmas\.png"/);
+  assert.match(index, /href="assets\/images\/penguin-christmas\.png"/);
+  assert.match(popupHtml, /src="assets\/images\/penguin-general\.png"/);
   assert.match(popupHtml, /class="popup-brand"/);
   assert.match(popupHtml, /class="site-button" href="https:\/\/gcddllcm\.github\.io\/" target="_blank" rel="noopener noreferrer">Visit site<\/a>/);
   assert.match(read('extension/popup.css'), /\.site-button\{[^}]*text-decoration:none/);
   assert.match(app, /ASSETS\.brandLogo/);
-  assert.match(assets, /'assets\/images\/loy-krathong-2026\.png':ASSETS\.brandLogo/);
+  assert.match(assets, /'assets\/images\/penguin-general\.png':ASSETS\.popupLogo/);
   assert.match(page, /extensionAssetUrl\(n\)/);
   assert.match(learncraft, /extensionAssetUrl\(n\)/);
-  assert.ok(fs.statSync(new URL('../assets/images/loy-krathong-2026.png', import.meta.url)).size > 10000);
+  assert.ok(fs.statSync(new URL('../assets/images/penguin-christmas.png', import.meta.url)).size > 10000);
+  assert.ok(fs.statSync(new URL('../assets/images/penguin-general.png', import.meta.url)).size > 10000);
   assert.match(read('js/app.js'), /<svg aria-hidden="true" focusable="false" viewBox="0 0 80 80"/);
 });
 check('the app and LearnCraft modules use a fresh cache key for this extension version', () => {

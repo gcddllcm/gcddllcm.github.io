@@ -1,7 +1,8 @@
 const imageUrl=name=>new URL(`../assets/images/${name}`,import.meta.url).href;
 
 export const ASSETS=Object.freeze({
-  brandLogo:imageUrl('loy-krathong-2026.png'),
+  brandLogo:imageUrl('penguin-christmas.png'),
+  popupLogo:imageUrl('penguin-general.png'),
   aboutMascot:imageUrl('learncraft-mascot.png'),
   deviceNoticeMascot:imageUrl('apologetic-tactical-penguin-bowing.png'),
   learncraftMascot:imageUrl('learncraft-mascot.png'),
@@ -13,7 +14,9 @@ export const ASSETS=Object.freeze({
 });
 
 const extensionAssetSources=Object.freeze({
-  'assets/images/loy-krathong-2026.png':ASSETS.brandLogo,
+  'assets/images/penguin-general.png':ASSETS.popupLogo,
 });
 
 export const extensionAssetUrl=path=>extensionAssetSources[path]||null;
+
+export const fontAssetUrl=name=>new URL(`../assets/fonts/${name}`,import.meta.url).href;
