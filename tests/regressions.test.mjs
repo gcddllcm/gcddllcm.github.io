@@ -95,7 +95,7 @@ await check('PDF QR detection reports successful results with positive feedback'
   assert.match(source, /<div class="pdf-qr-meta"><span class="pdf-qr-timing" data-q="timing" hidden><\/span><span data-q="detail"><\/span><\/div>/);
   assert.match(source, /const QR_PAGE_RENDER_MAX_SIDE=1800/);
   assert.match(source, /const QR_WORKER_LIMIT=4/);
-  assert.match(source, /new Worker\(new URL\('\.\/pdf-qr-worker\.js\?v=3\.8\.0',import\.meta\.url\),\{type:'module'\}\)/);
+  assert.match(source, /new Worker\(new URL\('\.\/pdf-qr-worker\.js\?v=3\.9\.0',import\.meta\.url\),\{type:'module'\}\)/);
   assert.match(source, /Promise\.all\(pageNumbers\.map/);
   assert.match(worker, /inversionAttempts:'attemptBoth'/);
   assert.match(source, /const scale=QR_PAGE_RENDER_MAX_SIDE\/maxDimension/);
@@ -778,7 +778,7 @@ await check('Go Live popup uses a confirmation dialog, stable stopping state, el
   assert.match(js, /stopping = true/);
   assert.match(js, /stopping \? 'Stopping…' : 'Stop'/);
   assert.match(js, /formatElapsed\(Date\.now\(\) - runState\.startedAt\)/);
-  assert.match(js, /Run log \(\$\{runState\.log\.length\} steps\)/);
+  assert.match(js, /Run log<\/span><span class=\"run-log-count\">\$\{runState\.log\.length\} steps/);
   assert.match(css, /\.cancel-button\{min-height:30px;padding:6px 12px/);
 });
 await check('LearnCraft extension security: only the Penguin Logistics site may talk to it', () => {
@@ -807,6 +807,16 @@ await check('creator: pasting only adds images while the Tools page is the one o
   const src = fs.readFileSync(new URL('../js/creator.js', import.meta.url), 'utf8');
   const line = src.split('\n').find(l => l.includes("addEventListener('paste'"));
   assert.ok(line && line.includes("root.closest('.page')?.classList.contains('on')"), 'paste handler must check that the page is visible');
+});
+
+await check('creator: finishing a notebook shows an inline notice, not a popup', () => {
+  const src = fs.readFileSync(new URL('../js/creator.js', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.ok(!/msg\(t\('creator\.doneTitle'\)/.test(src), 'the success popup stays removed');
+  assert.match(src, /showResult\(t\('creator\.doneTitle'\)/);
+  assert.match(src, /id="cr-result"[^>]*hidden/);
+  assert.match(css, /\.cr-result\{[^}]*border:1\.5px solid var\(--ok\)/);
+  assert.doesNotMatch(css.match(/\.cr-result\{[^}]*\}/)[0], /gradient|shadow|filter/, 'flat: no glow or gradient');
 });
 
 await check('i18n: no old carousel / library strings or the stale PDF-engine sentence are left', () => {

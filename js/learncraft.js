@@ -1,19 +1,20 @@
 // LearnCraft : Master Canvas extractor.
 // A web page cannot read other browser tabs, so a small companion extension (extension/) does the reading and this
 // tool talks to it through window.postMessage (extension/bridge.js). Course data stays in this browser tab.
-import {msg,track} from './util.js?v=3.8.0';
-import {mountGuide} from './instruction-panel.js?v=3.8.0';
-import {download} from './nbtool.js?v=3.8.0';
-import {t} from './i18n.js?v=3.8.0';
-import {copyInternalPage,installStepsHtml} from './install-help.js?v=3.8.0';
-import {zipSync} from './vendor/fflate.js?v=3.8.0';
-import {older,summarizeBridges,staleDownload,freshUrl,FRESH} from './extcore.js?v=3.8.0';
-import {countTree,checkTimes,findGaps,tableTsv,tableCsv,tableRows,summaryTsv,fmtTime,normTime,toSeconds,sumAssetTimes} from './lccore.js?v=3.8.0';
-import {fmtElapsed} from './glcore.js?v=3.8.0';
-import {ASSETS,extensionAssetUrl} from './assets.js?v=3.8.0';
-import {openPngExport} from './png-export.js?v=3.8.0';
+import {msg,track} from './util.js?v=3.9.0';
+import {mountGuide} from './instruction-panel.js?v=3.9.0';
+import {download} from './nbtool.js?v=3.9.0';
+import {t} from './i18n.js?v=3.9.0';
+import {copyInternalPage,installStepsHtml} from './install-help.js?v=3.9.0';
+import {zipSync} from './vendor/fflate.js?v=3.9.0';
+import {older,summarizeBridges,staleDownload,freshUrl,FRESH} from './extcore.js?v=3.9.0';
+import {countTree,checkTimes,findGaps,tableTsv,tableCsv,tableRows,summaryTsv,fmtTime,normTime,toSeconds,sumAssetTimes} from './lccore.js?v=3.9.0';
+import {fmtElapsed} from './glcore.js?v=3.9.0';
+import {ASSETS,extensionAssetUrl} from './assets.js?v=3.9.0';
+import {openPngExport} from './png-export.js?v=3.9.0';
+import {timestampVideoPlaybackUrl} from './timestampcore.js?v=3.9.0';
 
-const EXT_MIN='1.3.2';
+const EXT_MIN='1.4.0';
 // Every file the extension needs, read from its own manifest, so adding a file to the extension never needs a change here.
 function extensionFiles(manifest){
   const files=new Set(['manifest.json','README.txt']);
@@ -218,16 +219,56 @@ export function mount(root){
         <div class="lc-tab-main"><div class="lc-code">${esc(r.code||'—')}</div>
           <div class="lc-tab-info"><div class="lc-tab-title">${esc((p.courseTitle||r.title||r.url).replace(/^\[[^\]]+\]\s*/,''))}</div>
             <div class="lc-tab-meta">${p.kindLabel?`<span class="lc-chip">${esc(p.kindLabel)}</span>`:''}${windows.length>1?`<span class="lc-chip dim">${t('learncraft.window',windows.indexOf(r.windowId)+1)}</span>`:''}${r.active?`<span class="lc-chip dim">${t('learncraft.active')}</span>`:''}<span class="lc-who"><span class="lc-dot ${dot}" aria-hidden="true"></span>${who}</span></div></div></div>
-        <div class="lc-tab-act">${st.ok?`<span class="lc-extract-ready">${t('learncraft.extractReady')}</span>`:`<span class="lc-state">${t(STATE_KEY[st.key])}</span>`}<span class="lc-extract-btn"><button class="btn primary" data-extract="${r.tabId}"${st.ok&&!needsExtensionUpdate?'':' disabled'}>${t('learncraft.extract')}</button></span></div></div>`}).join('')}</div>`;
+        <div class="lc-tab-act">${st.ok?`<span class="lc-extract-ready">${t('learncraft.extractReady')}</span>`:`<span class="lc-state">${t(STATE_KEY[st.key])}</span>`}<span class="lc-extract-btn"><button class="btn primary" data-extract="${r.tabId}"${st.ok&&!needsExtensionUpdate?'':' disabled'}>${t('learncraft.extract')}</button></span><span class="lc-extract-btn"><button class="btn" data-extract-video="${r.tabId}"${st.ok&&!needsExtensionUpdate?'':' disabled'}>${t('learncraft.extractWithVideo')}</button></span></div></div>`}).join('')}</div>`;
     const refreshButtonEl=$t.querySelector('[data-q=refresh]');if(refreshButtonEl)refreshButtonEl.onclick=()=>{refresh();checkUpdates()};
-    $t.querySelectorAll('[data-extract]').forEach(b=>b.onclick=()=>extract(Number(b.dataset.extract),b));
+    $t.querySelectorAll('[data-extract]').forEach(b=>b.onclick=()=>extract(Number(b.dataset.extract),b,false));
+    $t.querySelectorAll('[data-extract-video]').forEach(b=>b.onclick=()=>extract(Number(b.dataset.extractVideo),b,true));
   }
 
   // ---- extract one tab ----
-  async function extract(tabId,btn){
+  function attachVideoUrls(nodes,videoAssets,baseUrl){
+    const byHref=new Map(),byKey=new Map();
+    for(const item of videoAssets||[]){
+      if(!item?.previewUrl)continue;
+      if(item.href){
+        const list=byHref.get(item.href)||[];list.push(item);byHref.set(item.href,list);
+      }
+      const key=`${String(item.type||'').trim().toUpperCase()}\0${String(item.title||'').trim()}`;
+      const list=byKey.get(key)||[];list.push(item);byKey.set(key,list);
+    }
+    const used=new Set();
+    const take=list=>(list||[]).find(item=>!used.has(item));
+    const walk=list=>{
+      for(const n of list||[]){
+        for(const a of n.assets||[]){
+          if(String(a.type||'').trim().toUpperCase()!=='VIDEO')continue;
+          const key=`${String(a.type||'').trim().toUpperCase()}\0${String(a.title||'').trim()}`;
+          const match=(a.href?take(byHref.get(a.href)):null)||take(byKey.get(key));
+          if(!match)continue;
+          used.add(match);
+          try{
+            const abs=new URL(match.previewUrl,baseUrl||'https://craft.learn.co.th').href;
+            a.previewUrl=abs;
+            a.videoUrl=timestampVideoPlaybackUrl(abs);
+          }catch{}
+        }
+        walk(n.children);
+      }
+    };
+    walk(nodes);
+  }
+  function courseCodeFor(tabId,res){
+    const rawUrl=res?.meta?.url||tabRows.find(r=>r.tabId===tabId)?.url||'';
+    try{
+      const match=/^\/master-canvas\/[^/]+\/([^/]+)\/?/.exec(new URL(rawUrl).pathname);
+      if(match)return decodeURIComponent(match[1]);
+    }catch{}
+    return res?.meta?.code||tabRows.find(r=>r.tabId===tabId)?.code||'';
+  }
+  async function extract(tabId,btn,withVideo=false){
     if(needsExtensionUpdate){await msg(t('learncraft.updateAvailableTitle'),dup?t('learncraft.duplicateBlocked'):t('learncraft.updateRequiredExtract'),'warning');return}
     if(busy)return;busy=true;
-    const all=[...$t.querySelectorAll('[data-extract]')];all.forEach(b=>b.disabled=true);btn.textContent=t('learncraft.reading');btn.setAttribute('aria-busy','true');
+    const all=[...$t.querySelectorAll('[data-extract],[data-extract-video]')];all.forEach(b=>b.disabled=true);btn.textContent=t('learncraft.reading');btn.setAttribute('aria-busy','true');
     const progressText=document.createElement('span');progressText.className='lc-extract-progress';progressText.setAttribute('aria-live','off');
     btn.closest('.lc-tab-act').prepend(progressText);
     const started=Date.now(),switchDeadline=started+3000;
@@ -239,13 +280,21 @@ export function mount(root){
     try{
       const res=await ask('extract',{tabId},300000);
       if(!res.ok){const detail=res.error==='no-canvas'?t('learncraft.noCanvas'):res.error==='no-structure'?t('learncraft.noStructure'):t('learncraft.extractFailureDetail',String(res.error||t('learncraft.extractError')));await msg(t('learncraft.extractError'),detail,'warning');}
-      else{current=res;depth='assets';track('learncraft/run','LearnCraft extract');renderResult();}
+      else{
+        if(withVideo){
+          const courseCode=courseCodeFor(tabId,res);
+          const videoRes=await ask('list-timestamp-assets',{tabId,courseCode},120000);
+          attachVideoUrls(res.tree,videoRes.assets,res.meta?.url);
+          if(videoRes.coversMissing>0)res.coversMissing=videoRes.coversMissing;
+        }
+        current=res;depth='assets';track('learncraft/run',withVideo?'LearnCraft extract with video':'LearnCraft extract');renderResult();
+      }
     }catch(e){
       const error=String(e.message||e);
       await msg(t('learncraft.extractError'),/timeout|timed out/i.test(error)?t('learncraft.extractBackgroundHelp',error):t('learncraft.extractFailureDetail',error),'error');
     }
     finally{
-      clearInterval(switchTimer);clearInterval(elapsedTimer);busy=false;btn.textContent=t('learncraft.extract');btn.removeAttribute('aria-busy');all.forEach(b=>b.disabled=false);progressText.remove();
+      clearInterval(switchTimer);clearInterval(elapsedTimer);busy=false;btn.textContent=t(withVideo?'learncraft.extractWithVideo':'learncraft.extract');btn.removeAttribute('aria-busy');all.forEach(b=>b.disabled=false);progressText.remove();
     }
     if(current)$r.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
   }
@@ -274,7 +323,8 @@ export function mount(root){
     r.tree.forEach(registerSelection);
     const assetLine=a=>{
       const index=assetSelectionIndices.get(a);
-      return`<li class="lc-asset"><span class="lc-select-slot"><input class="lc-asset-select" type="checkbox" data-asset-index="${index}" aria-label="${esc(t('learncraft.selectAsset',a.title))}"></span><span class="lc-type">${esc(a.type)}</span><span class="lc-atitle-wrap"><span class="lc-atitle">${esc(a.title)}</span>${copyButton('title',a.title)}</span>${a.version?`<span class="lc-ver">${esc(a.version)}</span>`:''}${a.detail&&a.detail.length?`<span class="lc-detail">${esc(a.detail.join(' · '))}</span>`:''}<span class="lc-time${toSeconds(a.time)===0?' lc-time-zero':''}">${a.time?esc(normTime(a.time)):''}</span>${a.time?copyButton('time',normTime(a.time)):''}</li>`;
+      const videoPreview=a.videoUrl?`<button class="tf-video-open" type="button" data-video-preview="${index}" aria-label="${esc(t('timestampMaker.previewVideo',a.title))}" title="${esc(t('timestampMaker.previewVideo',a.title))}">${t('timestampMaker.previewVideoAction')}</button>`:'';
+      return`<li class="lc-asset"><span class="lc-select-slot"><input class="lc-asset-select" type="checkbox" data-asset-index="${index}" aria-label="${esc(t('learncraft.selectAsset',a.title))}"></span><span class="lc-type">${esc(a.type)}</span><span class="lc-atitle-wrap"><span class="lc-atitle">${esc(a.title)}</span>${videoPreview}${copyButton('title',a.title)}</span>${a.version?`<span class="lc-ver">${esc(a.version)}</span>`:''}${a.detail&&a.detail.length?`<span class="lc-detail">${esc(a.detail.join(' · '))}</span>`:''}<span class="lc-time${toSeconds(a.time)===0?' lc-time-zero':''}">${a.time?esc(normTime(a.time)):''}</span>${a.time?copyButton('time',normTime(a.time)):''}</li>`;
     };
     const flag=n=>{const i=bad.get(n);return i?`<span class="lc-flag" title="${esc(t('learncraft.timeMismatch',i.shown,i.computed))}"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M10 2.5 18 17H2L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 7v4.5m0 2.2v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>`:''};
     const selectionControl=n=>nodeAssetIndices.get(n).length?`<span class="lc-select-slot"><input class="lc-node-select" type="checkbox" data-node-index="${nodeSelectionIndices.get(n)}" aria-label="${esc(t('learncraft.selectNodeAssets',n.title))}"></span>`:'';
@@ -311,6 +361,7 @@ export function mount(root){
       }
     }
     for(const warning of r.warnings||[])addNotice(warning);
+    if(r.coversMissing>0)addNotice(t('learncraft.coversMissing',r.coversMissing));
     if(gaps.length){
       const names=gaps.map(g=>`${lvName(g.level)}: ${g.title}`).join(', ');
       const marker='__LEARNCRAFT_GAP_NAMES__';
@@ -326,7 +377,7 @@ export function mount(root){
     }
     const noticeText=notices.map(notice=>notice.text).join(' · ');
     const noticeHtml=notices.map(notice=>notice.html).join(' · ');
-    const hasNoticeWarning=!r.completeness?.complete||(r.warnings||[]).length>0||gaps.length>0||issues.length>0;
+    const hasNoticeWarning=!r.completeness?.complete||(r.warnings||[]).length>0||r.coversMissing>0||gaps.length>0||issues.length>0;
     const pOld=root.querySelector('#lc-png-panel');if(pOld){pOld.hidden=true;pOld.replaceChildren();}
     $r.hidden=false;$r.className='lc-card lc-result';
     $r.innerHTML=`<div class="lc-rhead"><div class="lc-code big">${esc(m.code)}</div><div class="lc-rinfo"><div class="lc-rtitle">${esc(m.name)}</div>
@@ -337,7 +388,13 @@ export function mount(root){
       <div class="btnrow lc-depth-controls" role="group" aria-label="${t('learncraft.showThrough')}">${['part','section',...(egg?['mission']:[]),'subsection','assets'].map(level=>`<button type="button" class="btn lc-depth-btn" data-depth="${level}" aria-pressed="${depth===level}">${esc(level==='assets'?t(STAT_KEY.asset):lvName(level))}</button>`).join('')}<button type="button" class="btn lc-quick-math" data-q="quick-math" aria-pressed="false">${t('learncraft.quickMath')}</button><button class="btn lc-clear" data-q="clear">${t('learncraft.clear')}</button></div>
       <div class="lc-selection-summary" data-q="selection-summary" hidden><div class="lc-selection-copy" role="status" aria-live="polite"><strong data-q="selection-count"></strong><span class="lc-selection-total" data-q="selection-total"></span><span class="lc-selection-missing" data-q="selection-missing"></span></div><button type="button" class="btn lc-selection-clear" data-q="clear-selection">${t('learncraft.clearSelection')}</button></div>
       <div class="lc-scroll-ghost"><span class="lc-ghost-label">${t('learncraft.currentPosition')}</span><span class="lc-ghost-path" data-q="ghost-path"></span><button type="button" class="lc-back-top" data-q="back-top" aria-label="${t('learncraft.backToTop')}"><svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="M8 13V3m0 0L4 7m4-4 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>${t('learncraft.backToTop')}</button></div>
-      <div class="lc-tree" data-depth="${depth}">${r.tree.map(node).join('')}</div>`;
+      <div class="lc-tree" data-depth="${depth}">${r.tree.map(node).join('')}</div>
+      <dialog class="tf-video-dialog" data-video-dialog aria-label="${esc(t('timestampMaker.videoPreview'))}">
+        <div class="tf-video-dialog-heading"><strong data-video-title></strong><button class="tf-video-close" type="button" data-video-close>${t('timestampMaker.closeVideoPreview')}</button></div>
+        <div class="tf-video-viewport" data-video-viewport><video class="tf-video-player" data-video-player controls playsinline preload="none"></video></div>
+        <p class="tf-video-zoom-hint">${t('timestampMaker.videoZoomHint')}</p>
+        <p class="tf-video-error" data-video-error hidden role="alert">${t('timestampMaker.videoPlaybackError')}</p>
+      </dialog>`;
     const say=s=>{const o=$r.querySelector('[data-q=copied]');o.textContent=s};
     const copyFeedbackTimers=new WeakMap();
     const showCopyActionFeedback=(button,ok)=>{
@@ -369,6 +426,96 @@ export function mount(root){
       const ok=await copy(button.dataset.copyValue||'');
       showCopyFeedback(button,ok,button.innerHTML);
     });
+    const videoDialog=$r.querySelector('[data-video-dialog]'),videoViewport=$r.querySelector('[data-video-viewport]'),videoPlayer=$r.querySelector('[data-video-player]'),videoTitle=$r.querySelector('[data-video-title]'),videoError=$r.querySelector('[data-video-error]');
+    let videoZoom=1,videoPanX=0,videoPanY=0,videoPanDrag=null,suppressVideoClick=false;
+    const applyVideoTransform=()=>{
+      const maxX=videoViewport.clientWidth*(videoZoom-1)/2,maxY=videoViewport.clientHeight*(videoZoom-1)/2;
+      videoPanX=Math.max(-maxX,Math.min(maxX,videoPanX));
+      videoPanY=Math.max(-maxY,Math.min(maxY,videoPanY));
+      videoViewport.dataset.zoomed=String(videoZoom>1);
+      videoPlayer.style.transform=videoZoom>1?`translate(${videoPanX}px,${videoPanY}px) scale(${videoZoom})`:'';
+    };
+    const removeVideoPanListeners=()=>{
+      window.removeEventListener('pointermove',moveVideoPan,true);
+      window.removeEventListener('pointerup',finishVideoPan,true);
+      window.removeEventListener('pointercancel',finishVideoPan,true);
+    };
+    const resetVideoZoom=()=>{
+      videoZoom=1;
+      videoPanX=0;videoPanY=0;
+      videoPanDrag=null;suppressVideoClick=false;
+      videoViewport.dataset.zoomed='false';
+      videoViewport.classList.remove('tf-video-panning');
+      videoPlayer.style.transform='';
+      removeVideoPanListeners();
+    };
+    const finishVideoPan=event=>{
+      if(!videoPanDrag||event.pointerId!==videoPanDrag.pointerId)return;
+      const moved=videoPanDrag.moved;
+      removeVideoPanListeners();
+      if(moved){suppressVideoClick=true;setTimeout(()=>{suppressVideoClick=false},0)}
+      videoViewport.classList.remove('tf-video-panning');
+      videoPanDrag=null;
+    };
+    const moveVideoPan=event=>{
+      if(!videoPanDrag||event.pointerId!==videoPanDrag.pointerId)return;
+      const dx=event.clientX-videoPanDrag.x,dy=event.clientY-videoPanDrag.y;
+      if(!videoPanDrag.moved&&Math.hypot(dx,dy)<4)return;
+      event.preventDefault();
+      videoPanDrag.moved=true;
+      videoViewport.classList.add('tf-video-panning');
+      videoPanX=videoPanDrag.panX+dx;videoPanY=videoPanDrag.panY+dy;
+      applyVideoTransform();
+    };
+    videoViewport.addEventListener('pointerdown',event=>{
+      if(videoZoom<=1||event.button!==0||event.target!==videoPlayer)return;
+      const bounds=videoViewport.getBoundingClientRect();
+      if(event.clientY>=bounds.bottom-52)return;
+      videoPanDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,panX:videoPanX,panY:videoPanY,moved:false};
+      window.addEventListener('pointermove',moveVideoPan,true);
+      window.addEventListener('pointerup',finishVideoPan,true);
+      window.addEventListener('pointercancel',finishVideoPan,true);
+    });
+    videoPlayer.addEventListener('click',event=>{
+      if(!suppressVideoClick)return;
+      event.preventDefault();event.stopPropagation();
+      suppressVideoClick=false;
+    },true);
+    videoViewport.addEventListener('wheel',event=>{
+      if(!event.ctrlKey)return;
+      event.preventDefault();
+      event.stopPropagation();
+      const bounds=videoViewport.getBoundingClientRect(),nextZoom=Math.max(1,Math.min(3,videoZoom+(event.deltaY<0?0.1:-0.1)));
+      const ratio=nextZoom/videoZoom,x=event.clientX-bounds.left-bounds.width/2,y=event.clientY-bounds.top-bounds.height/2;
+      videoPanX=x-(x-videoPanX)*ratio;videoPanY=y-(y-videoPanY)*ratio;videoZoom=nextZoom;
+      applyVideoTransform();
+    },{passive:false});
+    $r.querySelectorAll('[data-video-preview]').forEach(button=>button.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();
+      const asset=selectableAssets[Number(button.dataset.videoPreview)];
+      if(!asset?.videoUrl)return;
+      videoTitle.textContent=asset.title||'';
+      videoDialog.setAttribute('aria-label',t('timestampMaker.videoPreviewFor',asset.title||''));
+      videoError.hidden=true;
+      videoError.textContent=t('timestampMaker.videoPlaybackError');
+      resetVideoZoom();
+      videoPlayer.src=asset.videoUrl;
+      videoDialog.showModal();
+      videoPlayer.play().catch(()=>{
+        videoError.textContent=t('timestampMaker.videoAutoplayBlocked');
+        videoError.hidden=false;
+      });
+    }));
+    $r.querySelector('[data-video-close]').addEventListener('click',()=>videoDialog.close());
+    videoDialog.addEventListener('click',event=>{if(event.target===videoDialog)videoDialog.close()});
+    videoDialog.addEventListener('close',()=>{
+      videoPlayer.pause();
+      videoPlayer.removeAttribute('src');
+      videoPlayer.load();
+      resetVideoZoom();
+      videoError.hidden=true;
+    });
+    videoPlayer.addEventListener('error',()=>{videoError.textContent=t('timestampMaker.videoPlaybackError');videoError.hidden=false});
     $r.querySelector('[data-q=copy]').onclick=async e=>{
       const button=e.currentTarget,ok=await copy(tableTsv(r,{repeat}));
       say(ok?t('learncraft.copied',tableRows(r,{repeat}).length):t('learncraft.copyFail'));showCopyActionFeedback(button,ok);

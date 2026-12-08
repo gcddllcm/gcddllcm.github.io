@@ -5,7 +5,7 @@
 //   visibleModel(groups, settings)             -> [{title,total,rows:[{title,seconds,num}]}] what the person kept (ticked, in their order)
 //   paginate(model, settings)                  -> [[group...]]                              one entry per image
 //   layoutPage(...)                            -> positions in a 1080 px wide page          (needs a text measuring function)
-import {toSeconds, fmtTime} from './lccore.js?v=3.8.0';
+import {toSeconds, fmtTime} from './lccore.js?v=3.9.0';
 
 export const PAGE_WIDTH = 1080;
 export const MAX_CANVAS_HEIGHT = 16000;      // px, after scaling: stay under what every desktop browser can draw

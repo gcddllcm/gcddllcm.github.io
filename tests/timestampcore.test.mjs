@@ -314,10 +314,10 @@ await check('integration: the LearnCraft directory includes the guarded extensio
   assert.match(module, /nextZoom=Math\.max\(1,Math\.min\(3,videoZoom/);
   assert.match(module, /resetVideoZoom\(\)/);
   assert.match(background, /already has a filled timestamp\./);
-  assert.equal(manifest.version, '1.3.2');
-  assert.match(module, /const EXT_MIN='1\.3\.2'/);
-  assert.match(learncraft, /const EXT_MIN='1\.3\.2'/);
-  assert.match(golive, /const EXT_MIN = '1\.3\.2'/);
+  assert.equal(manifest.version, '1.4.0');
+  assert.match(module, /const EXT_MIN='1\.4\.0'/);
+  assert.match(learncraft, /const EXT_MIN='1\.4\.0'/);
+  assert.match(golive, /const EXT_MIN = '1\.4\.0'/);
 });
 
 await check('date filter: summarizes recorded days in order and counts undated videos separately', () => {

@@ -1,21 +1,21 @@
-import {APP_VERSION} from '../config.js?v=3.8.0';
-import {$,msg,track,loadAnalytics} from './util.js?v=3.8.0';
-import * as resizer from './resizer.js?v=3.8.0';
-import * as creator from './creator.js?v=3.8.0';
-import * as pagelock from './pagelock.js?v=3.8.0';
-import * as topdf from './topdf.js?v=3.8.0';
-import * as pdfToJpg from './pdf-to-jpg.js?v=3.8.0';
-import * as pdfQrDetector from './pdf-qr-detector.js?v=3.8.0';
-import * as jpgMaker from './jpg-maker.js?v=3.8.0';
-import * as learncraft from './learncraft.js?v=3.8.0';
-import * as golive from './golive.js?v=3.8.0';
-import * as timestampMaker from './timestamp-maker.js?v=3.8.0';
-import {initNavShrink} from './navshrink.js?v=3.8.0';
-import {isMobileOrTabletDevice,isPhoneDevice} from './device-support.js?v=3.8.0';
-import {strings,t} from './i18n.js?v=3.8.0';
-import {ASSETS} from './assets.js?v=3.8.0';
-import './animated-select.js?v=3.8.0';
-import {initTheme} from './theme.js?v=3.8.0';
+import {APP_VERSION} from '../config.js?v=3.9.0';
+import {$,msg,track,loadAnalytics} from './util.js?v=3.9.0';
+import * as resizer from './resizer.js?v=3.9.0';
+import * as creator from './creator.js?v=3.9.0';
+import * as pagelock from './pagelock.js?v=3.9.0';
+import * as topdf from './topdf.js?v=3.9.0';
+import * as pdfToJpg from './pdf-to-jpg.js?v=3.9.0';
+import * as pdfQrDetector from './pdf-qr-detector.js?v=3.9.0';
+import * as jpgMaker from './jpg-maker.js?v=3.9.0';
+import * as learncraft from './learncraft.js?v=3.9.0';
+import * as golive from './golive.js?v=3.9.0';
+import * as timestampMaker from './timestamp-maker.js?v=3.9.0';
+import {initNavShrink} from './navshrink.js?v=3.9.0';
+import {isMobileOrTabletDevice,isPhoneDevice} from './device-support.js?v=3.9.0';
+import {strings,t} from './i18n.js?v=3.9.0';
+import {ASSETS} from './assets.js?v=3.9.0';
+import './animated-select.js?v=3.9.0';
+import {initTheme} from './theme.js?v=3.9.0';
 
 document.querySelector('[data-page="tools"]').textContent=t('nav.tools');
 document.querySelector('[data-page="updates"]').textContent=t('nav.updates');
@@ -568,7 +568,7 @@ about.insertAdjacentHTML('beforeend',`<section class="fc-quality-section" aria-l
   <figure class="fc-quality-showcase">
     <header class="fc-quality-copy">
       <h2>High Quality</h2>
-      <p>High-resolution files that keep even highlighted<br>and crossed-out text easy to read</p>
+      <p>High-resolution files that keep even highlighted <br>and crossed-out text easy to read</p>
     </header>
     <section class="lc-entry" aria-labelledby="lc-entry-title">
       <div class="lc-entry-wrap">
@@ -593,15 +593,15 @@ about.insertAdjacentHTML('beforeend',`<section class="fc-quality-section" aria-l
         <div class="gl5-hero">
           <div class="gl5-copy">
             <h2 id="gl5-title" class="gl5-title"><span class="gl5-title-prefix">Ultimate</span> <span class="gl5-title-golive">Go Live</span></h2>
-            <p class="gl5-lead">One of our LearnCraft tools that approves<br>the Master Canvas and updates every variant,<br>with a live view of each step</p>
+            <p class="gl5-lead">One of our LearnCraft tools that approves <br>the Master Canvas and updates every variant, <br>with a live view of each step</p>
             <div class="gl5-features">
               <div class="gl5-feature">
                 <h3><svg class="lc-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.5 3.5v12l3.2-2.1 2.4 5.1 2.1-1-2.3-5.2 4.8-.2L6.5 3.5Z"/><path d="m18 3 .6 1.5 1.5.6-1.5.6L18 7.2l-.6-1.5-1.5-.6 1.5-.6L18 3Z"/></svg>One click</h3>
-                <p>Just click Go Live<br>and leave the rest to us</p>
+                <p>Just click Go Live <br>and leave the rest to us</p>
               </div>
               <div class="gl5-feature">
                 <h3><svg class="lc-feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 6h11M8 12h11M8 18h11"/><circle cx="4.5" cy="6" r="1.5"/><circle cx="4.5" cy="12" r="1.5"/><circle cx="4.5" cy="18" r="1.5"/></svg>Runs simultaneously</h3>
-                <p>Every variant runs at the same time<br>in background tabs</p>
+                <p>Every variant runs at the same time <br>in background tabs</p>
               </div>
             </div>
           </div>
@@ -942,7 +942,7 @@ about.insertAdjacentHTML('beforeend',`<section class="ai-team-section" aria-labe
       <div class="ai-team-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ai-orbit-i-claude"/></svg><span class="ai-team-cost">Cost 0฿</span></div>
       <div class="ai-team-copy">
         <h3 class="ai-team-name">Claude</h3>
-        <p class="ai-team-desc">The one I summon when creating new features<br>or squashing a very tough bug.</p>
+        <p class="ai-team-desc">The one I summon when creating new features <br>or squashing a very tough bug.</p>
       </div>
     </div>
     <div class="ai-team-row" style="--i:1">
@@ -963,7 +963,7 @@ about.insertAdjacentHTML('beforeend',`<section class="ai-team-section" aria-labe
       <div class="ai-team-icon"><img src="assets/images/antigravity-logo.svg" alt="" aria-hidden="true" draggable="false"><span class="ai-team-cost">Cost 0฿</span></div>
       <div class="ai-team-copy">
         <h3 class="ai-team-name">Antigravity</h3>
-        <p class="ai-team-desc">Select Opus exactly once and your limit is maxed out instantly.<br>Still impressive, honestly.</p>
+        <p class="ai-team-desc">Select Opus exactly once and your limit is maxed out instantly. <br>Still impressive, honestly.</p>
       </div>
     </div>
     <div class="ai-team-row" style="--i:4">

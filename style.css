@@ -84,6 +84,16 @@ body.keyboard-tab-nav .landing-tool:focus-visible{outline:2px solid var(--kbd6);
 .tool{flex:1;display:flex;flex-direction:column;gap:12px;max-width:880px;margin:0 auto;min-height:0;height:100%;width:100%}
 .tool-title-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .cr-status-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.cr-result{display:flex;align-items:center;gap:12px;min-width:0;padding:10px 12px;background:var(--card);border:1.5px solid var(--ok);border-radius:6px}
+.cr-result[hidden]{display:none}
+.cr-result-icon{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ok);color:var(--bg)}
+.cr-result-icon svg{width:16px;height:16px}
+.cr-result-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.35}
+.cr-result-text strong{font-size:14px;font-weight:700;color:var(--text)}
+.cr-result-text span{overflow:hidden;color:var(--sub);font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.cr-result-x{flex:none;padding:5px 11px;background:transparent;color:var(--text);border:1px solid var(--border);border-radius:4px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background .15s}
+.cr-result-x:hover{background:color-mix(in srgb,var(--text) 7%,transparent)}
+.cr-result-x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .device-notice{display:grid;grid-template-columns:minmax(180px,300px) minmax(0,520px);align-items:center;justify-content:center;gap:clamp(20px,5vw,64px);width:min(100%,1000px);margin:auto;padding:clamp(24px,5vw,64px);background:linear-gradient(145deg,var(--kbg12),var(--kbg13));border:1px solid var(--border);border-radius:18px;box-shadow:0 20px 60px var(--ksh7)}
 .device-notice-mascot{display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 10px 24px var(--ksh7))}
 .device-notice-copy{max-width:520px}
@@ -2277,6 +2287,80 @@ a.ai-team-row{text-decoration:none;color:inherit;cursor:pointer}
 @media(prefers-reduced-motion:reduce){
   .ai-team-icon,.ai-team-copy{opacity:1;transform:none;translate:none;transition:none}
 }
+
+/* ---- About Us : phone polish (max-width 760px). Desktop layout is untouched. ---- */
+@media(max-width:760px){
+#about-page{--ab-nav-clear:128px}
+/* hero: balanced lead (no "A-/Team" split) and a properly centred scroll hint */
+.about-hero-lead{text-wrap:balance}
+.about-scroll-hint{left:0;right:0;padding-inline:24px;transform:none;text-align:center}
+/* story: Fast / High Quality / Easy to use stack instead of three crushed columns */
+.fc-values{grid-template-columns:1fr;gap:20px;margin-top:6px}
+.fc-value-fast,.fc-value-easy{top:0}
+.fc-values p{font-size:clamp(22px,6.2vw,26px);white-space:nowrap}
+.fc-values small{max-width:none;font-size:14px;line-height:1.55}
+/* high quality: free-flowing copy and two-line slider labels (no more "SMART Note...") */
+.fc-quality-copy p{text-wrap:balance}
+.fc-quality-copy p br{display:none}
+.fc-quality-slider-label{flex-direction:column;align-items:flex-start;gap:1px;padding:4px 8px 5px;line-height:1.15}
+.fc-quality-slider-label em{font-size:9px}
+/* "Do you find Go Live process..." wraps in balanced lines */
+.lc-q-lead,.lc-q-tail{text-wrap:balance}
+/* Ultimate Go Live: stay below the floating header and fit short screens */
+.fc-quality-section:not(.is-static) .gl5-section{align-items:center;align-items:safe center;padding:calc(var(--ab-nav-clear) + 6px) 16px 16px}
+.gl5-hero{gap:clamp(12px,2.2svh,22px)}
+.gl5-title{margin-bottom:clamp(8px,1.3svh,14px)}
+.gl5-lead{font-size:15px;line-height:1.55;text-wrap:pretty}
+.gl5-lead br,.gl5-feature p br{display:none}
+.gl5-features{gap:clamp(8px,1.5svh,12px);margin-top:clamp(10px,1.7svh,16px)}
+.gl5-feature h3{margin-bottom:3px;font-size:16.5px}
+.gl5-feature p{font-size:13px;line-height:1.5;text-wrap:balance}
+.gl5-card{gap:clamp(8px,1.3svh,12px);padding:clamp(12px,1.8svh,16px);border-radius:13px}
+.gl5-card-title{font-size:14.5px}
+.gl5-card-meta{font-size:11.5px;line-height:1.4}
+.gl5-card .gl5-row{gap:10px;padding:clamp(6px,1svh,9px) 12px}
+.gl5-card .gl5-row-master{padding:clamp(7px,1.1svh,10px) 12px}
+.gl5-variants{gap:6px}
+/* LearnCraft tool panels */
+.lc-tool-panel{padding:16px;border-radius:13px}
+.lc-ex-levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.lc-ex-chip{justify-content:space-between}
+.lc-ex-tree,.lc-tf-rows{gap:7px}
+#about-page .lc-ex-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"badge time" "body time";column-gap:10px;row-gap:5px;padding:9px 12px}
+#about-page .lc-ex-row .lc-lv-badge{grid-area:badge;justify-self:start}
+#about-page .lc-ex-row .gl5-row-body{grid-area:body}
+#about-page .lc-ex-row :is(.lc-ex-time,.lc-ex-done){grid-area:time;align-self:center;justify-self:end}
+.lc-tf-dates{gap:6px}
+.lc-tf-day{display:grid;grid-template-columns:auto 1fr;justify-content:start;align-items:baseline;column-gap:6px;row-gap:1px;text-align:left}
+.lc-tf-day small{grid-column:1/-1}
+#about-page .lc-tf-row{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;grid-template-areas:"badge body state" ". inputs inputs";column-gap:10px;row-gap:7px;align-items:start;padding:9px 12px}
+#about-page .lc-tf-row .lc-lv-badge{grid-area:badge;margin-top:2px}
+#about-page .lc-tf-row .gl5-row-body{grid-area:body}
+#about-page .lc-tf-row .lc-tf-inputs{grid-area:inputs}
+#about-page .lc-tf-row .lc-tf-state{grid-area:state;margin-top:1px}
+/* crew: one-line cost pill, natural text flow, inset so the tap row never touches the screen edge */
+.ai-orbit-lead{text-wrap:balance}
+.ai-team-row{grid-template-columns:minmax(0,60px) minmax(0,1fr);gap:14px;margin-inline:-8px;padding-inline:8px}
+.ai-team-icon{gap:7px}
+.ai-team-cost{white-space:nowrap;padding:2px 7px;font-size:9.5px}
+.ai-team-name{font-size:16.5px}
+.ai-team-desc{font-size:14px;line-height:1.55;text-wrap:pretty}
+.ai-team-desc br{display:none}
+}
+/* short phones (Safari with its toolbars shows roughly 660-700px of height) */
+@media(max-width:760px) and (max-height:700px){
+.fc-quality-section:not(.is-static) .gl5-section{padding-top:var(--ab-nav-clear);padding-bottom:8px}
+.gl5-title{font-size:30px}
+.gl5-lead{font-size:14px;line-height:1.5}
+.gl5-feature h3{font-size:15.5px}
+.gl5-feature p{font-size:12.5px}
+}
+/* touch screens have no hover, so give the contact row a resting "tappable" look */
+@media(max-width:760px) and (hover:none){
+a.ai-team-row{background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+html[data-theme="light"] a.ai-team-row{background:rgba(25,28,51,.035);box-shadow:inset 0 0 0 1px rgba(25,28,51,.09)}
+}
+/* ---- /About Us : phone polish ---- */
 
 /* ---- Canvas Extractor : Export as PNG ---- */
 .lc-rhead .lc-export-png{flex:none}

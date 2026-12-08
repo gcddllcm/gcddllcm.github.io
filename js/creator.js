@@ -1,8 +1,8 @@
-import {$,msg,track,countBucket,yieldNow} from './util.js?v=3.8.0';
-import {mountGuide} from './instruction-panel.js?v=3.8.0';
-import {zipSync} from './vendor/fflate.js?v=3.8.0';
-import * as T from './nbtemplates.js?v=3.8.0';
-import {t} from './i18n.js?v=3.8.0';
+import {$,msg,track,countBucket,yieldNow} from './util.js?v=3.9.0';
+import {mountGuide} from './instruction-panel.js?v=3.9.0';
+import {zipSync} from './vendor/fflate.js?v=3.9.0';
+import * as T from './nbtemplates.js?v=3.9.0';
+import {t} from './i18n.js?v=3.9.0';
 const SUP=/\.(png|jpe?g|gif|bmp)$/i,coll=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
 const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',nid=(n=25)=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>A[b%36]).join('');
 const enc=new TextEncoder(),tick=yieldNow;
@@ -41,8 +41,8 @@ async function build(items,groups,report){
     let s=stem(orderedItems[i].file.name).replace(/[^A-Za-z0-9_-]/g,'');if(!s)s=`image${i+1}`;
     let name=`${s}.${ext}`,k=1;while(used.has(name.toLowerCase()))name=`${s}_${k++}.${ext}`;used.add(name.toLowerCase());
     files['images/'+name]=raw;hrefs.push('images/'+name);
-    const m=Math.max(w,h),sc=m>T.TARGET_LONG_SIDE?T.TARGET_LONG_SIDE/m:1;
-    files[pages[i]]=enc.encode(pageSvg(nid(),nid(),w*sc,h*sc,'images/'+name,orderedItems[i].title));
+    const pw=T.TARGET_PAGE_WIDTH,ph=w>0?h*(pw/w):h;
+    files[pages[i]]=enc.encode(pageSvg(nid(),nid(),pw,ph,'images/'+name,orderedItems[i].title));
     report(++step,total,t('creator.progressEmbed',i+1,n));await tick();
   }
   let pageIndex=0;
@@ -76,11 +76,14 @@ export function mount(root){
     </div>
    <div class="pane"><div class="previewbox" id="cr-prev">${t('creator.selectPreview')}</div><div class="sub" id="cr-cap"></div><div class="preview-controls"><button class="btn" id="cr-zoom-out" aria-label="${t('creator.zoomOut')}">−</button><span id="cr-zoom-label">${t('creator.fit')}</span><button class="btn" id="cr-zoom-in" aria-label="${t('creator.zoomIn')}">+</button><button class="btn" id="cr-zoom-fit">${t('creator.fit')}</button></div></div></div>
   <div class="sub cr-status-sr" id="cr-status" role="status" aria-live="polite" aria-atomic="true">${t('creator.ready')}</div>
+  <div class="cr-result" id="cr-result" hidden><span class="cr-result-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.5"/></svg></span><div class="cr-result-text"><strong id="cr-result-title"></strong><span id="cr-result-detail"></span></div><button type="button" class="cr-result-x" id="cr-result-x">${t('creator.dismiss')}</button></div>
   <button class="btn primary wide" id="cr-save"><span>${t('creator.save')}</span></button><input type="file" id="cr-file" multiple accept=".png,.jpg,.jpeg,.gif,.bmp" hidden></div>
   <dialog class="imgview" id="cr-view" aria-label="${t('creator.viewAria')}"><img alt="" draggable="false"><button type="button" class="imgview-close" id="cr-view-x" aria-label="${t('creator.viewClose')}" title="${t('creator.viewClose')}">×</button><div class="imgview-zoom" role="group" aria-label="${t('creator.viewZoom')}"><button type="button" id="cr-view-zi" aria-label="${t('creator.zoomIn')}">+</button><button type="button" id="cr-view-zo" aria-label="${t('creator.zoomOut')}">−</button><button type="button" id="cr-view-zf">${t('creator.fit')}</button><span id="cr-view-zl">100%</span></div><div class="imgview-name" id="cr-view-name"></div><div class="imgview-hint">${t('creator.viewHint')}</div></dialog>
   </div>`;
   let items=[],groups=[{id:'group0',name:t('creator.groupDefault',1)}],nextGroupId=1,sel=new Set(),anchor=-1,activeIndex=-1,busy=false,folder='',purl=null,zoom=1,panX=0,panY=0,previewItem=null,advancedMode=false,titleSuggestion=null;
   const list=$('cr-list'),drop=$('cr-drop'),status=s=>$('cr-status').textContent=s;
+  function hideResult(){$('cr-result').hidden=true}   // the notice describes the last save: any change to the list makes it stale
+  function showResult(title,detail){$('cr-result-title').textContent=title;const d=$('cr-result-detail');d.textContent=detail;d.title=detail;$('cr-result').hidden=false;$('cr-result').scrollIntoView({block:'nearest'})}
   mountGuide(root.querySelector('.tool-layout'),'creator');
   function preview(){
     const i=sel.size===1?[...sel][0]:-1,box=$('cr-prev');
@@ -284,9 +287,10 @@ export function mount(root){
     });
     if(activeIndex>=0)list.setAttribute('aria-activedescendant',`cr-option-${activeIndex}`);else list.removeAttribute('aria-activedescendant');
     drop.classList.toggle('has-images',items.length>0);
-    status(items.length?t('creator.imageReady',items.length):t('creator.ready'));preview();syncAdvancedControls();
+    status(items.length?t('creator.imageReady',items.length):t('creator.ready'));preview();syncAdvancedControls();hideResult();
   }
   render();
+  $('cr-result-x').onclick=hideResult;
   list.onclick=e=>{
     if(e.target.closest('input,button'))return;
     const r=e.target.closest('.lrow');if(!r||busy)return;const i=+r.dataset.i;
@@ -373,7 +377,7 @@ export function mount(root){
     let handle=null,name=(folder||stem(items[0].file.name))+'.notebook';
     if('showSaveFilePicker' in window){try{handle=await showSaveFilePicker({suggestedName:name,types:[{description:'SMART Notebook',accept:{'application/octet-stream':['.notebook']}}]});name=handle.name}catch(err){if(err&&err.name==='AbortError')return;handle=null}}   // only a cancel stops here; any other picker problem falls back to a normal download
     else{const chosen=prompt(t('creator.prompt'),name);if(!chosen)return;name=chosen.trim();if(!name)return;if(!/\.notebook$/i.test(name))name+='.notebook'}
-    busy=true;$('cr-save').disabled=true;$('cr-advanced').disabled=true;
+    busy=true;hideResult();$('cr-save').disabled=true;$('cr-advanced').disabled=true;
     root.querySelectorAll('.cr-group-separator input,.cr-group-merge,.lrow-title,#cr-new-group').forEach(el=>{el.disabled=true});
     saveButton.classList.add('is-building');
     saveButton.setAttribute('aria-busy','true');
@@ -386,7 +390,7 @@ export function mount(root){
       if(handle){const w=await handle.createWritable();await w.write(bytes);await w.close()}
       else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
       track('creator/run','Creator run');track('creator/files/'+countBucket(items.length),'Creator pages '+countBucket(items.length));
-      status(t('creator.doneStatus',items.length));await msg(t('creator.doneTitle'),t('creator.done',items.length,handle?handle.name:name),'success');
+      status(t('creator.doneStatus',items.length));showResult(t('creator.doneTitle'),t('creator.done',items.length,handle?handle.name:name));
     }catch(e){status(t('creator.failed'));msg(t('creator.failed'),String(e.message||e),'error')}
     busy=false;saveButton.disabled=false;saveButton.classList.remove('is-building');saveButton.removeAttribute('aria-busy');saveButton.style.removeProperty('--save-progress');$('cr-advanced').disabled=false;
     root.querySelectorAll('.cr-group-separator input,.cr-group-merge,.lrow-title,#cr-new-group').forEach(el=>{el.disabled=false});

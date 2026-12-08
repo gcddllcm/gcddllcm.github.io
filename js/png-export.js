@@ -1,16 +1,16 @@
 // Canvas Extractor : Export as PNG (dialog + drawing). The logic lives in pngcore.js so Node can test it.
 // Rows are ticked and dragged in a list on the left, the picture updates live on the right.
-import {t} from './i18n.js?v=3.8.0';
-import {track, msg} from './util.js?v=3.8.0';
-import {download} from './nbtool.js?v=3.8.0';
-import {zipSync} from './vendor/fflate.js?v=3.8.0';
-import {fontAssetUrl} from './assets.js?v=3.8.0';
-import {fmtTime} from './lccore.js?v=3.8.0';
+import {t} from './i18n.js?v=3.9.0';
+import {track, msg} from './util.js?v=3.9.0';
+import {download} from './nbtool.js?v=3.9.0';
+import {zipSync} from './vendor/fflate.js?v=3.9.0';
+import {fontAssetUrl} from './assets.js?v=3.9.0';
+import {fmtTime} from './lccore.js?v=3.9.0';
 import {
   DEFAULTS, PRESETS, PAGE_WIDTH, FONTS, fontCss, makeTheme, isHex, normalizeLevels, buildSource, visibleModel,
   modelTotal, modelRowCount, paginate, layoutPage, fitScale, pageFileName, fileBase,
   dragPlan, viewScale, zoomStep, clampZoomRel, clampPanRel, viewOrigin,
-} from './pngcore.js?v=3.8.0';
+} from './pngcore.js?v=3.9.0';
 
 const STORE_KEY = 'pl.pngExport.v2';   // v2: new default colors, label and sharpness, so an older saved look is not carried over
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));

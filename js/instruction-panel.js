@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=3.8.0';
+import {t} from './i18n.js?v=3.9.0';
 
 const GUIDES = {
   learncraft: {

@@ -1,9 +1,9 @@
-import {msg,track} from './util.js?v=3.8.0';
-import {download} from './nbtool.js?v=3.8.0';
-import {extractNotebookPages} from './jpgcore.js?v=3.8.0';
+import {msg,track} from './util.js?v=3.9.0';
+import {download} from './nbtool.js?v=3.9.0';
+import {extractNotebookPages} from './jpgcore.js?v=3.9.0';
 import {zipSync} from './vendor/fflate.js';
-import {mountGuide} from './instruction-panel.js?v=3.8.0';
-import {t} from './i18n.js?v=3.8.0';
+import {mountGuide} from './instruction-panel.js?v=3.9.0';
+import {t} from './i18n.js?v=3.9.0';
 
 const MAX_CANVAS_PIXELS=16000000;
 const MAX_CANVAS_SIDE=8192;

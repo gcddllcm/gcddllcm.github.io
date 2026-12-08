@@ -4,6 +4,7 @@ const $run = document.querySelector('#run');
 const $closeReady = document.querySelector('#close-ready');
 const $refresh = document.querySelector('#refresh');
 const CLOSE_READY_KEY = 'plLcCloseReady';
+const LOG_PREVIEW = 4;
 let requestNumber = 0, activeReqId = null, activeCode = '', running = false, stopping = false, runState = null;
 let elapsedTimer = null;
 let cachedRows = [];
@@ -22,6 +23,40 @@ const formatElapsed = ms => {
     ? `${Math.floor(seconds / 3600)}:${String(Math.floor(seconds / 60) % 60).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
     : `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 };
+const ICON_PATHS = {
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  'circle-check': '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.2v.1"/>',
+  dot: '<circle cx="12" cy="12" r="3"/>',
+  loader: '<path d="M12 3a9 9 0 1 0 9 9"/>',
+  copy: '<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>'
+};
+const icon = (name, extra = '') => `<svg class="ic${extra ? ` ${extra}` : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+function logStep(text, kind = 'done', code = '', clean = text) {
+  runState.log.push(text);
+  runState.logMeta.push({kind, code, text: clean, t: runState.replaying ? null : Date.now() - runState.startedAt});
+}
+function logRows() {
+  const rows = [];
+  runState.logMeta.forEach(entry => {
+    const last = rows[rows.length - 1];
+    if (last && last.kind === entry.kind && last.code === entry.code && last.text === entry.text) last.count += 1;
+    else rows.push({...entry, count: 1});
+  });
+  return rows;
+}
+function logRowHtml(row) {
+  const chip = row.code && row.code !== activeCode && row.code !== 'Master Canvas' ? `<span class="log-code">${escapeHtml(row.code)}</span>` : '';
+  const cut = row.kind === 'wait' || row.kind === 'fail' ? row.text.indexOf('. ') : -1;
+  const title = cut > 0 ? row.text.slice(0, cut) : row.text;
+  const detail = cut > 0 ? row.text.slice(cut + 2) : '';
+  const glyph = row.kind === 'done' ? 'circle-check' : row.kind === 'wait' ? 'clock' : row.kind === 'fail' ? 'alert' : 'dot';
+  const count = row.count > 1 ? `<span class="log-count">×${row.count}</span>` : '';
+  return `<li class="log-step log-${row.kind}"><span class="log-rail">${icon(glyph)}</span><span class="log-body"><span class="log-title">${chip}${escapeHtml(title)}${count}</span>${detail ? `<span class="log-detail">${escapeHtml(detail)}</span>` : ''}</span><span class="log-time">${row.t == null ? '' : formatElapsed(row.t)}</span></li>`;
+}
 const actionLabel = id => ({
   'submit-for-approval': 'Submit for Approval',
   approve: 'Approve the Master',
@@ -82,13 +117,17 @@ function renderCourses(rows) {
         <div class="variant-options">${variantCodes.map(code => `<label class="variant-option"><input type="checkbox" data-action="variant-choice" data-tab="${row.tabId}" value="${escapeHtml(code)}"${excluded.has(code) ? '' : ' checked'}${running || disabled ? ' disabled' : ''}><span>${escapeHtml(code)}</span></label>`).join('')}</div>
         <small class="variant-count" data-variant-count="${row.tabId}">${selectedVariants.length} of ${variantCodes.length} variants selected</small>
       </div>` : '';
+    const codeSplit = /^\[([^\]]+)\]\s*([\s\S]+)$/.exec(title);
+    const heading = codeSplit ? codeSplit[2] : title;
+    const codeChip = codeSplit ? `<span class="course-code">${escapeHtml(codeSplit[1])}</span>` : '';
     return `<article class="course" aria-labelledby="course-title-${row.tabId}">
-      <div class="course-heading"><span class="course-title" id="course-title-${row.tabId}" role="heading" aria-level="2">${escapeHtml(title)}</span><span class="course-status">${stage ? `<span class="course-meta course-stage${stageClass}">${escapeHtml(stageLabel)}</span>` : ''}${readyNote}${canGoLive ? '<span class="course-meta course-ready-to-go-live">Ready to Go Live</span>' : ''}</span>${disabled ? `<span class="course-meta course-error">${escapeHtml(disabled)}</span>` : ''}</div>
-      <div class="course-actions">${variantPicker}<button class="course-button primary" type="button" data-action="confirm" data-tab="${row.tabId}" data-code="${escapeHtml(row.code)}" aria-label="Go Live: ${escapeHtml(title)}" title="${alreadyReady ? 'Ready' : 'Go Live'}"${disabled || running || alreadyReady ? ' disabled' : ''}>Go Live</button></div>
+      <div class="course-heading">${codeChip || stage ? `<div class="course-top">${codeChip}<span class="course-status">${stage ? `<span class="course-meta course-stage${stageClass}">${escapeHtml(stageLabel)}</span>` : ''}</span></div>` : ''}<span class="course-title" id="course-title-${row.tabId}" role="heading" aria-level="2">${escapeHtml(heading)}</span>${disabled ? `<span class="course-meta course-error">${escapeHtml(disabled)}</span>` : ''}</div>
+      <div class="course-actions">${readyNote}${canGoLive ? '<span class="course-meta course-ready-to-go-live">Ready to Go Live</span>' : ''}
+        ${variantPicker}<button class="course-button primary" type="button" data-action="confirm" data-tab="${row.tabId}" data-code="${escapeHtml(row.code)}" aria-label="Go Live: ${escapeHtml(title)}" title="${alreadyReady ? 'Ready' : 'Go Live'}"${disabled || running || alreadyReady ? ' disabled' : ''}>Go Live</button></div>
       ${variantPanel}
     </article>`;
   }).join('') : '<p class="run-message">No Master Canvas tabs found. Open a course Master Canvas Overview page and refresh.</p>';
-  $status.textContent = masters.length ? `${masters.length} Master Canvas tab${masters.length === 1 ? '' : 's'} found.` : 'No Master Canvas tabs found.';
+  $status.textContent = masters.length ? `${masters.length} Master Canvas tab${masters.length === 1 ? '' : 's'} found.` : '';
 }
 async function refresh(clearRun = false, force = false) {
   if (running && !force) return;
@@ -126,13 +165,34 @@ function showConfirmation(tabId, code, variantCodes) {
 }
 function drawRun() {
   if (!runState) return;
-  const runLogOpen = Boolean($run.querySelector('.run-log')?.open);
-  const variants = runState.variants.map(item => `<div class="progress-row ${item.state === 'failed' ? 'failed' : item.state === 'done' ? 'done' : ''}"><span>${escapeHtml(item.code)}</span><span>${item.state === 'done' ? 'Ready' : item.state === 'failed' ? 'Needs attention' : item.state === 'working' ? 'Working' : 'Queued'}</span>${item.text ? `<small>${escapeHtml(item.text)}</small>` : ''}</div>`).join('');
-  const master = `<div class="progress-row ${runState.masterDone ? 'done' : ''}"><span>Master Canvas</span><span>${runState.masterDone ? 'Ready' : runState.masterText ? 'Working' : 'Queued'}</span>${runState.masterText ? `<small>${escapeHtml(runState.masterText)}</small>` : ''}</div>`;
-  const completed = runState.variants.filter(item => item.state === 'done' || item.state === 'failed').length;
-  const progress = runState.variants.length ? `${completed} of ${runState.variants.length} variants done; ${runState.variants.length - completed} remaining.` : 'Working on the Master Canvas.';
+  const hadLog = Boolean($run.querySelector('.run-log'));
+  const runLogOpen = hadLog ? Boolean($run.querySelector('.run-log')?.open) : true;
+  const total = runState.variants.length;
+  const readyCount = runState.variants.filter(item => item.state === 'done').length;
+  const failedCount = runState.variants.filter(item => item.state === 'failed').length;
+  const completed = readyCount + failedCount;
+  const progress = total ? `${completed} of ${total} variants done; ${total - completed} remaining.` : 'Working on the Master Canvas.';
   $runLive.textContent = running ? progress : '';
-  $run.innerHTML = `<div class="run-heading"><strong>${escapeHtml(activeCode)} · ${running ? 'Working' : 'Result'} · <span data-q="elapsed">${formatElapsed(Date.now() - runState.startedAt)}</span></strong>${running ? `<button class="cancel-button" type="button" data-action="stop"${stopping ? ' disabled' : ''}>${stopping ? 'Stopping…' : 'Stop'}</button>` : ''}</div>${runState.message ? `<p class="run-message">${escapeHtml(runState.message)}</p>` : ''}${runState.summary ? `<p class="run-summary">${escapeHtml(runState.summary)}</p>` : ''}<div class="progress-list">${master}${variants}</div>${runState.log.length ? `<div class="run-log-controls"><details class="run-log"${runLogOpen ? ' open' : ''}><summary>Run log (${runState.log.length} steps)</summary><ol>${runState.log.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ol></details><button class="copy-log-button" type="button" data-action="copy-log">Copy log</button></div>` : ''}`;
+  const standard = /^Done\. All \d+ variants are ready\.\s*(.*?)\.?$/.exec(runState.message || '');
+  const mode = running ? 'working' : runState.dryRun ? 'preview' : runState.ok && !failedCount ? 'done' : 'attention';
+  const headline = mode === 'working' ? (total ? `${completed} of ${plural(total, 'variant')} done` : 'Working on the Master Canvas')
+    : mode === 'preview' ? 'Preview only'
+    : mode === 'done' ? (total > 1 ? `All ${total} variants are ready` : total === 1 ? 'The variant is ready' : 'The Master Canvas is ready')
+    : failedCount ? `${failedCount} of ${plural(total, 'variant')} need${failedCount === 1 ? 's' : ''} attention` : 'Run stopped';
+  const badge = mode === 'done' ? 'check' : mode === 'attention' ? 'alert' : mode === 'working' ? 'loader' : 'clock';
+  const elapsed = `<span data-q="elapsed">${formatElapsed(Date.now() - runState.startedAt)}</span>`;
+  const sub = `${escapeHtml(activeCode)} · ${mode === 'working' ? 'Running' : mode === 'preview' ? 'Preview' : mode === 'done' ? 'Finished in' : 'Stopped after'}${mode === 'working' || mode === 'preview' ? ' ·' : ''} ${elapsed}${standard && standard[1] ? ` · ${escapeHtml(standard[1])}` : ''}`;
+  const notes = !standard && !running ? `${runState.message ? `<p class="run-message">${escapeHtml(runState.message)}</p>` : ''}${runState.summary ? `<p class="run-summary">${escapeHtml(runState.summary)}</p>` : ''}` : '';
+  const result = `<div class="run-result"><span class="run-badge ${mode}">${icon(badge, mode === 'working' ? 'spin' : '')}</span><div class="run-result-copy"><strong class="run-headline">${escapeHtml(headline)}</strong><span class="run-sub">${sub}</span></div>${running ? `<button class="cancel-button" type="button" data-action="stop"${stopping ? ' disabled' : ''}>${stopping ? 'Stopping…' : 'Stop'}</button>` : ''}</div>${notes ? `<div class="run-notes">${notes}</div>` : ''}`;
+  const stats = total && !runState.dryRun ? `<div class="run-stats"><div class="run-stat"><span>Ready</span><strong class="stat-ready">${readyCount}</strong></div><div class="run-stat"><span>Need attention</span><strong class="${failedCount ? 'stat-failed' : ''}">${failedCount}</strong></div></div>` : '';
+  const variantRows = runState.variants.map(item => `<div class="run-variant ${item.state === 'failed' ? 'failed' : item.state === 'done' ? 'done' : item.state === 'working' ? 'working' : ''}"><span class="run-variant-code">${escapeHtml(item.code)}</span><span class="run-variant-state">${item.state === 'done' ? 'Ready' : item.state === 'failed' ? 'Needs attention' : item.state === 'working' ? 'Working' : 'Queued'}</span>${item.text ? `<small>${escapeHtml(item.text)}</small>` : ''}</div>`).join('');
+  const masterState = runState.masterDone ? 'Ready' : runState.masterText ? 'Working' : 'Queued';
+  const group = `<div class="run-group"><div class="run-group-head"><span>Master Canvas${total ? ` · ${total} variant${total === 1 ? '' : 's'} found` : ''}</span><span class="run-group-state${runState.masterDone ? ' done' : ''}">${masterState}</span></div>${runState.masterText ? `<small class="run-group-note">${escapeHtml(runState.masterText)}</small>` : ''}${total ? `<div class="run-variant-list">${variantRows}</div>` : ''}</div>`;
+  const rows = logRows();
+  const shown = runState.logAll ? rows : rows.slice(-LOG_PREVIEW);
+  const more = rows.length > LOG_PREVIEW ? `<button class="log-more" type="button" data-action="toggle-log-all">${runState.logAll ? 'Show fewer steps' : `Show all ${runState.log.length} steps`}${icon('chevron', runState.logAll ? 'flip' : '')}</button>` : '';
+  const log = runState.log.length ? `<div class="run-log-controls"><details class="run-log"${runLogOpen ? ' open' : ''}><summary>${icon('chevron', 'run-chev')}<span>Run log</span><span class="run-log-count">${runState.log.length} steps</span></summary><ol class="log-steps">${shown.map(logRowHtml).join('')}</ol>${more}</details><button class="copy-log-button" type="button" data-action="copy-log" aria-label="Copy log">${icon('copy')}<span>Copy</span></button></div>` : '';
+  $run.innerHTML = `${result}${stats}<div class="run-section">${group}</div>${log}`;
   $run.hidden = false;
 }
 function applyProgress(progress) {
@@ -140,16 +200,18 @@ function applyProgress(progress) {
   if (progress.event === 'variants') {
     runState.masterDone = true;
     runState.variants = progress.codes.map(code => ({code, state: 'queued', text: ''}));
-    runState.log.push(`${progress.codes.length} variant${progress.codes.length === 1 ? '' : 's'} found.`);
+    const found = `${progress.codes.length} variant${progress.codes.length === 1 ? '' : 's'} found.`;
+    logStep(found, 'info', '', found);
   } else if (progress.event === 'variant-done') {
     let variant = runState.variants.find(item => item.code === progress.code);
     if (!variant) { variant = {code: progress.code}; runState.variants.push(variant); }
     variant.state = progress.ok ? 'done' : 'failed';
     variant.text = progress.ok ? '' : progress.message || '';
-    runState.log.push(`${progress.code}: ${progress.ok ? 'Ready' : `Needs attention${progress.message ? ` — ${progress.message}` : ''}`}`);
+    const outcome = progress.ok ? 'Ready' : `Needs attention${progress.message ? ` — ${progress.message}` : ''}`;
+    logStep(`${progress.code}: ${outcome}`, progress.ok ? 'done' : 'fail', progress.code, outcome);
   } else if (progress.round) {
     const text = progress.did ? `Completed: ${actionLabel(progress.did)}` : progress.message || (progress.state === 'click-wait' ? 'Waiting for LearnCraft to respond' : '');
-    if (text) runState.log.push(`${progress.code || 'Master Canvas'}: ${text}`);
+    if (text) logStep(`${progress.code || 'Master Canvas'}: ${text}`, progress.did ? 'done' : /wait/i.test(`${progress.state || ''} ${text}`) ? 'wait' : 'info', progress.code || '', text);
     if (progress.queue > 0) {
       let variant = runState.variants.find(item => item.code === progress.code);
       if (!variant) { variant = {code: progress.code, state: 'queued'}; runState.variants.push(variant); }
@@ -183,8 +245,9 @@ function finishRun(result, dryRun) {
     runState.summary = result.ok
       ? `${ready} variant${ready === 1 ? '' : 's'} ready; ${failed} need attention.`
       : `Run stopped or did not finish. ${ready} variant${ready === 1 ? '' : 's'} ready; ${failed} need attention. Check the course by hand.`;
-    if (runState.message) runState.log.push(runState.message);
+    if (runState.message) logStep(runState.message, result.ok ? 'done' : 'fail');
   }
+  runState.ok = !!result.ok;
   runState.completed = true;
   runState.statusText = `${dryRun ? 'Preview' : 'Run'} ${result.ok ? 'finished' : 'stopped'}: ${result.message || result.state || ''}`;
   running = false;
@@ -204,8 +267,9 @@ function restoreRun(snapshot) {
   activeCode = snapshot.code;
   running = !!snapshot.active;
   stopping = false;
-  runState = {masterText: '', masterDone: false, variants: [], message: '', summary: '', log: [], startedAt: snapshot.startedAt, dryRun: snapshot.dryRun, completed: false, statusText: ''};
+  runState = {masterText: '', masterDone: false, variants: [], message: '', summary: '', log: [], logMeta: [], logAll: false, ok: false, replaying: true, startedAt: snapshot.startedAt, dryRun: snapshot.dryRun, completed: false, statusText: ''};
   for (const progress of snapshot.progress || []) applyProgress(progress);
+  runState.replaying = false;
   if (snapshot.result) {
     finishRun(snapshot.result, snapshot.dryRun);
     return;
@@ -224,7 +288,7 @@ async function run(tabId, code, dryRun, variantCodes) {
   activeCode = code;
   stopping = false;
   activeReqId = `popup-${Date.now()}-${++requestNumber}`;
-  runState = {masterText: '', masterDone: false, variants: [], message: '', summary: '', log: [], startedAt: Date.now(), dryRun, completed: false};
+  runState = {masterText: '', masterDone: false, variants: [], message: '', summary: '', log: [], logMeta: [], logAll: false, ok: false, replaying: false, startedAt: Date.now(), dryRun, completed: false};
   runState.statusText = dryRun ? `Previewing ${code}…` : `Working on ${code}…`;
   $status.textContent = runState.statusText;
   renderCourses(cachedRows);
@@ -238,7 +302,7 @@ async function run(tabId, code, dryRun, variantCodes) {
   } catch (error) {
     runState.message = error.message;
     runState.summary = 'Run did not finish. Check the course by hand.';
-    runState.log.push(runState.message);
+    logStep(runState.message, 'fail');
     runState.statusText = `Could not complete the run: ${error.message}`;
     runState.completed = true;
     running = false;
@@ -314,13 +378,18 @@ $run.addEventListener('click', async event => {
   if (button.dataset.action === 'copy-log') {
     try {
       await navigator.clipboard.writeText(runState.log.join('\n'));
-      button.textContent = 'Copied';
+      button.querySelector('span').textContent = 'Copied';
       $status.textContent = 'Run log copied to clipboard.';
     } catch (error) {
-      button.textContent = 'Copy failed';
+      button.querySelector('span').textContent = 'Copy failed';
       button.title = error.message;
       $status.textContent = `Could not copy run log: ${error.message}`;
     }
+    return;
+  }
+  if (button.dataset.action === 'toggle-log-all') {
+    runState.logAll = !runState.logAll;
+    drawRun();
     return;
   }
   if (button.dataset.action !== 'stop' || !activeReqId) return;

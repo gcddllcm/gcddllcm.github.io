@@ -1,4 +1,4 @@
-import en from './locales/en.js?v=3.8.0';
+import en from './locales/en.js?v=3.9.0';
 
 export const strings = en;
 export const t = (key, ...args) => {

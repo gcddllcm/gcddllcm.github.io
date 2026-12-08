@@ -248,10 +248,11 @@ check('an outdated extension shows but disables the close-ready-tabs option', ()
   assert.match(read('style.css'), /\.gl-option\.disabled\{cursor:not-allowed\}/);
   assert.match(read('style.css'), /\.gl-option\.disabled \.gl-option-copy\{opacity:\.48;filter:grayscale\(\.55\)\}/);
 });
-check('close-ready-tabs option appears before course tabs on the web page and popup', () => {
+check('close-ready-tabs option appears before course tabs on the web page and sits in the popup footer', () => {
   const popupHtml = read('extension/popup.html');
   assert.ok(page.indexOf('${tabsCount}${safety}${closeOption}') < page.indexOf('<div class="lc-tablist">'));
-  assert.ok(popupHtml.indexOf('id="close-ready"') < popupHtml.indexOf('id="courses"'));
+  assert.ok(popupHtml.indexOf('id="close-ready"') > popupHtml.indexOf('id="run"'));
+  assert.match(popupHtml, /<footer class="popup-footer">\s*<label class="option">\s*<input id="close-ready"/);
 });
 check('Go Live shows the Canvas extractor tab count with matching markup', () => {
   assert.match(page, /const courses = rows\.filter\(r => r\.code\)/);
@@ -287,7 +288,7 @@ check('extension downloads include the packaged manifest version in their filena
 });
 check('extension popup is trusted, can list/run Go Live, and does not steal focus', () => {
   const popup = read('extension/popup.js');
-  assert.equal(manifest.version, '1.3.2');
+  assert.equal(manifest.version, '1.4.0');
   assert.deepEqual(manifest.action, {default_title: 'Ultimate Go Live', default_popup: 'popup.html'});
   assert.ok(manifest.permissions.includes('storage'));
   assert.match(background, /m\.ns === 'pl-lc-popup' && fromPopup\(sender\)/);
@@ -302,9 +303,9 @@ check('extension popup is trusted, can list/run Go Live, and does not steal focu
   assert.match(page, /ok && !busy && !extensionOld && !alreadyReady \? '' : ' disabled'/);
   assert.match(background, /if \(dryRun\) \{\s*const r = await stepGoLive\(tabId, opts\)/);
   assert.match(popup, /action: 'cancel'/);
-  assert.match(popup, /runLogOpen = Boolean\(\$run\.querySelector\('\.run-log'\)\?\.open\)/);
+  assert.match(popup, /runLogOpen = hadLog \? Boolean\(\$run\.querySelector\('\.run-log'\)\?\.open\) : true/);
   assert.match(popup, /<details class="run-log"\$\{runLogOpen \? ' open' : ''\}/);
-  assert.match(popup, /data-action="copy-log">Copy log/);
+  assert.match(popup, /data-action="copy-log" aria-label="Copy log">/);
   assert.match(popup, /navigator\.clipboard\.writeText\(runState\.log\.join\('\\n'\)\)/);
   assert.match(popup, /Could not copy run log: \$\{error\.message\}/);
   assert.ok(manifest.permissions.includes('clipboardWrite'));
@@ -316,7 +317,7 @@ check('extension popup is trusted, can list/run Go Live, and does not steal focu
   assert.match(background, /selectedVariantCodes\]\.filter\(code => !linkedCodes\.has\(code\)\)/);
   assert.match(popup, /data-action="toggle-variants"/);
   assert.match(popup, /data-action="variant-choice"/);
-  assert.match(popup, /<div class="course-actions">\$\{variantPicker\}<button class="course-button primary"/);
+  assert.match(popup, /<div class="course-actions">\$\{readyNote\}[\s\S]*?\$\{variantPicker\}<button class="course-button primary"/);
   assert.match(popup, /<\/div>\s*\$\{variantPanel\}\s*<\/article>/);
   assert.match(popup, /const selectedVariants = variantCodes\.filter\(code => !excluded\.has\(code\)\)/);
   assert.match(popup, /class="variant-badge" data-selected-count="\$\{row\.tabId\}">\$\{selectedVariants\.length\}\/\$\{variantCodes\.length\}/);
@@ -366,7 +367,7 @@ check('extension popup is trusted, can list/run Go Live, and does not steal focu
   assert.match(popupCss, /\.course-button\.primary:disabled\{background:#33353f;border-color:#33353f;color:#9498a3;opacity:\.72\}/);
   assert.doesNotMatch(popup, /Active tab|Open tab/);
   assert.match(popup, /const title = row\.probe && row\.probe\.courseTitle/);
-  assert.match(popup, /course-title.*escapeHtml\(title\)/);
+  assert.match(popup, /course-title.*escapeHtml\(heading\)/);
   assert.doesNotMatch(popup, /course-meta.*row\.code/);
   assert.doesNotMatch(popup, /disabled \? `<p class="course-error">/);
   assert.match(popup, /masters\.sort\(\(a, b\) => \{\s*const aCanGoLive = !problem\(a\) && a\.probe\.courseStatus !== 'ready';\s*const bCanGoLive = !problem\(b\) && b\.probe\.courseStatus !== 'ready';\s*return Number\(bCanGoLive\) - Number\(aCanGoLive\);/);
@@ -681,7 +682,7 @@ check('Go Live heading keeps the LearnCraft heading layout and the mascot styles
 });
 check('the close-ready-tabs option has clear primary and helper text', () => {
   assert.match(page, /const closeOption = `<label class="gl-option\$\{extensionOld \? ' disabled' : ''\}"[\s\S]*class="gl-option-copy"><strong>\$\{t\('golive\.optClose'\)\}<\/strong><small>\$\{t\('golive\.optCloseHelp'\)\}<\/small>/);
-  assert.match(read('extension/popup.html'), /id="close-ready"[\s\S]*Close variant tabs when they are ready[\s\S]*id="courses"/);
+  assert.match(read('extension/popup.html'), /id="courses"[\s\S]*id="close-ready"[\s\S]*Close variant tabs when they are ready/);
   assert.equal(en['golive.optClose'], 'Close variant tabs when they are ready');
   assert.equal(en['golive.optCloseHelp'], 'Tabs for variants that need attention will stay open.');
   assert.match(read('style.css'), /\.gl-option-copy strong\{color:var\(--text\);font-size:13px;line-height:1\.35\}/);
